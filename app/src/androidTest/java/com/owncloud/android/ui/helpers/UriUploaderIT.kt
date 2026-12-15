@@ -35,7 +35,7 @@ class UriUploaderIT : AbstractIT() {
         launchActivity<TestActivity>().use { scenario ->
             scenario.onActivity { activity ->
                 val packageName = activity.packageName
-                val dataFolder = MainApp.getDataFolder()
+                val dataFolder = MainApp.dataFolder
                 val path = "file:///storage/emulated/0/Android/media/$packageName/$dataFolder/test/welcome.txt"
                 testPrivatePath(activity, path)
             }
