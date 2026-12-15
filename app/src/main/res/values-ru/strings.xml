@@ -130,7 +130,7 @@
     <string name="authenticator_activity_no_web_browser_found">Нет браузера, чтобы открыть эту ссылку.</string>
     <string name="authenticator_activity_please_complete_login_process">Завершите процесс входа в браузере.</string>
     <string name="auto_upload_background_activity_action">Разрешить фоновую активность</string>
-    <string name="auto_upload_battery_optimization_reason">Оптимизация батареи ограничивает фоновую работу Nextcloud.</string>
+    <string name="auto_upload_battery_optimization_reason">Оптимизация батареи ограничивает фоновую работу XeniaCloud.</string>
     <string name="auto_upload_battery_saver_action">Открыть настройки энергосбережения</string>
     <string name="auto_upload_battery_saver_reason">Режим энергосбережения включён и может приостанавливать загрузку.</string>
     <string name="auto_upload_delete_dialog_description">Это удалит папку и конфигурацию автозагрузки. Все незавершённые загрузки будут отменены.</string>
@@ -384,12 +384,7 @@
     <string name="e2e_signature_does_not_match">Подпись не совпадает</string>
     <string name="e2e_signature_is_empty">Не удалось проверить метаданные: подпись пуста.</string>
     <string name="ecosystem_apps_display_assistant">Помощник</string>
-<<<<<<< HEAD
-    <string name="ecosystem_apps_display_more">Больше</string>
-=======
     <string name="ecosystem_apps_display_more">Ещё</string>
-    <string name="ecosystem_apps_more">Больше приложений для Nextcloud</string>
->>>>>>> upstream/master
     <string name="editor_web_view_cannot_open_file">Не удалось открыть окно выбора файлов</string>
     <string name="email_pick_failed">Невозможно выбрать адрес электронной почты.</string>
     <string name="empty_albums_message">Фотографии можно разложить по любому числу альбомов. Пока нет ни одного альбома.</string>
@@ -536,15 +531,9 @@
     <string name="file_migration_allow_media_indexing">Разрешить доступ из других приложений</string>
     <string name="file_migration_checking_destination">Проверка назначения…</string>
     <string name="file_migration_cleaning">Очистка…</string>
-<<<<<<< HEAD
-    <string name="file_migration_dialog_title">Выполняется обновление папки хранения данных</string>
-    <string name="file_migration_directory_already_exists">Каталог с данными уже существует. Выберите одно из действий:</string>
-    <string name="file_migration_failed_dir_already_exists">Папка «XeniaCloud» уже существует</string>
-=======
     <string name="file_migration_dialog_title">Обновление папки хранения данных</string>
     <string name="file_migration_directory_already_exists">Папка с данными уже существует. Выберите действие:</string>
-    <string name="file_migration_failed_dir_already_exists">Папка «Nextcloud» уже существует</string>
->>>>>>> upstream/master
+    <string name="file_migration_failed_dir_already_exists">Папка «XeniaCloud» уже существует</string>
     <string name="file_migration_failed_not_enough_space">Недостаточно свободного места</string>
     <string name="file_migration_failed_not_readable">Не удалось прочитать исходный файл</string>
     <string name="file_migration_failed_not_writable">Не удалось выполнить запись в файл назначения</string>
@@ -774,11 +763,7 @@
     <string name="online">На связи</string>
     <string name="online_status">Статус в сети</string>
     <string name="open_in_app">Открыть в %1$s</string>
-<<<<<<< HEAD
-    <string name="outdated_server">Версия сервера XeniaCloud  более не поддерживается, требуется её обновление.</string>
-=======
     <string name="outdated_server">Версия сервера больше не поддерживается. Обновите сервер!</string>
->>>>>>> upstream/master
     <string name="overflow_menu">Дополнительное меню</string>
     <string name="pass_code_configure_your_pass_code">Введите код</string>
     <string name="pass_code_enter_pass_code">Введите код</string>
@@ -866,12 +851,7 @@
     <string name="prefs_remove_e2e_keys_and_files">Удалить зашифрованные файлы и ключи</string>
     <string name="prefs_renew_e2e_certificate">Продлить срок действия сертификата шифрования</string>
     <string name="prefs_setup_e2e">Настройка сквозного шифрования</string>
-<<<<<<< HEAD
-    <string name="prefs_show_ecosystem_apps">Показать переключатель приложений</string>
-=======
     <string name="prefs_show_ecosystem_apps">Показывать переключатель приложений</string>
-    <string name="prefs_show_ecosystem_apps_summary">Предложения приложений Nextcloud в заголовке боковой панели</string>
->>>>>>> upstream/master
     <string name="prefs_show_hidden_files">Показывать скрытые файлы</string>
     <string name="prefs_sourcecode">Получить исходный код</string>
     <string name="prefs_sycned_folders_summary">Управление папками для автозагрузки</string>
@@ -1035,15 +1015,9 @@
     <string name="show_images">Показать фотографии</string>
     <string name="show_less">Показать меньше</string>
     <string name="show_video">Показать видео</string>
-<<<<<<< HEAD
-    <string name="sign_tos_failed">Пожалуйста, вручную проверьте условия предоставления услуг!</string>
-    <string name="signup_with_provider">Подключиться через поставщика услуги</string>
-    <string name="single_sign_on_request_token" formatted="true">Разрешить %1$s доступ к вашей учетной записи XeniaCloud %2$s?</string>
-=======
     <string name="sign_tos_failed">Проверьте условия использования вручную!</string>
     <string name="signup_with_provider">Зарегистрироваться у поставщика услуг</string>
-    <string name="single_sign_on_request_token" formatted="true">Разрешить %1$s доступ к вашей учётной записи Nextcloud %2$s?</string>
->>>>>>> upstream/master
+    <string name="single_sign_on_request_token" formatted="true">Разрешить %1$s доступ к вашей учётной записи XeniaCloud %2$s?</string>
     <string name="sort_by">Порядок сортировки</string>
     <string name="sort_favorites_first">Сначала избранное</string>
     <string name="sort_folders_before_files">Начинать список с папок</string>

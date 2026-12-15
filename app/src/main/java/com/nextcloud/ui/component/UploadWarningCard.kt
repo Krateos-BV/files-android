@@ -16,11 +16,8 @@ import android.provider.Settings
 import android.view.View
 import com.nextcloud.client.device.PowerManagementService
 import com.nextcloud.client.jobs.BackgroundJobManager
-<<<<<<< HEAD
 import com.nextcloud.utils.BatteryOptimizationHelper
-=======
 import com.nextcloud.utils.SnackbarUtil
->>>>>>> upstream/master
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.owncloud.android.databinding.UploadWarningCardBinding
 import com.owncloud.android.datamodel.SyncedFolderProvider

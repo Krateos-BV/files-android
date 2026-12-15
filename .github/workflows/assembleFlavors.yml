@@ -5,13 +5,7 @@ name: "Assemble"
 
 on:
     pull_request:
-<<<<<<< HEAD
         branches: [ master, main, stable-* ]
-=======
-        branches: [ master, stable-* ]
-    push:
-        branches: [ master ]
->>>>>>> upstream/master
 
 # Declare default permissions as read only.
 permissions: read-all

@@ -130,7 +130,7 @@
     <string name="authenticator_activity_no_web_browser_found">Der er ingen browser tilgængelig til at åbne dette link.</string>
     <string name="authenticator_activity_please_complete_login_process">Fuldfør login i din browser</string>
     <string name="auto_upload_background_activity_action">Tillad baggrundsaktivitet</string>
-    <string name="auto_upload_battery_optimization_reason">Nextclouds baggrundsaktivitet er begrænset af batterioptimering.</string>
+    <string name="auto_upload_battery_optimization_reason">XeniaClouds baggrundsaktivitet er begrænset af batterioptimering.</string>
     <string name="auto_upload_battery_saver_action">Åbn indstillinger for batterisparefunktion</string>
     <string name="auto_upload_battery_saver_reason">Batterisparefunktionen er aktiv og kan sætte uploads på pause.</string>
     <string name="auto_upload_delete_dialog_description">Dette fjerner mappen og konfigurationen af automatisk upload. Uploads, der ikke er færdige, annulleres.</string>
@@ -235,18 +235,10 @@
     <string name="community_rc_fdroid">Hent release candidate fra F-Droid-appen</string>
     <string name="community_rc_play_store">Hent release candidate fra Google Play Butik</string>
     <string name="community_release_candidate_headline">Release candidate</string>
-<<<<<<< HEAD
-    <string name="community_release_candidate_text">Denne kandidat til frigivelse (RC) er et snapshot af den kommende version og forventes at være stabil. Testing af dit individuelle miljø kan hjælpe med at sikre dette.  Indskriv dig til testing i Play Store eller led manuelt i \"Version\"s afdelingen af F-Droid.</string>
-    <string name="community_testing_bug_text">Fundet en fejl? Mærkværdighed?</string>
-    <string name="community_testing_headline">Hjælp med at test</string>
-    <string name="community_testing_report_text">Rapportér et problem på Github</string>
-=======
     <string name="community_release_candidate_text">Denne kandidat til frigivelse (RC) er et øjebliksbillede af den kommende version og forventes at være stabil. Test af din individuelle opsætning kan hjælpe med at sikre dette. Tilmeld dig test i Play Butik, eller kig manuelt i afsnittet \"Version\" på F-Droid.</string>
     <string name="community_testing_bug_text">Har du fundet en fejl? Noget mærkeligt?</string>
     <string name="community_testing_headline">Hjælp ved at teste</string>
     <string name="community_testing_report_text">Rapportér et problem på GitHub</string>
-    <string name="compose_activity_label">Nextcloud Assistent</string>
->>>>>>> upstream/master
     <string name="configure_new_media_folder_detection_notifications">Konfigurer</string>
     <string name="confirm_removal">Fjern lokal kryptering</string>
     <string name="confirmation_remove_file_alert">Er du sikker på, at du vil slette %1$s?</string>
@@ -393,15 +385,10 @@
     <string name="e2e_signature_is_empty">Metadataene kunne ikke verificeres, fordi signaturen er tom.</string>
     <string name="ecosystem_apps_display_assistant">Assistent</string>
     <string name="ecosystem_apps_display_more">Mere</string>
-<<<<<<< HEAD
-    <string name="email_pick_failed">Kunne ikke plukke e-mailadresse.</string>
-=======
-    <string name="ecosystem_apps_more">Flere Nextcloud apps</string>
     <string name="editor_web_view_cannot_open_file">Filvælgeren kan ikke åbnes</string>
     <string name="email_pick_failed">E-mailadressen kunne ikke vælges.</string>
     <string name="empty_albums_message">Du kan organisere alle dine billeder i så mange album, du vil. Du har ikke oprettet et album endnu.</string>
     <string name="empty_albums_title">Opret album til dine billeder</string>
->>>>>>> upstream/master
     <string name="encrypted">Angiv som krypteret</string>
     <string name="encryption_encrypt_check_failed">Dine krypteringsnøgler kunne ikke kontrolleres. Prøv at kryptere mappen igen.</string>
     <string name="encryption_encrypt_no_network">Serveren kan ikke nås. Prøv at kryptere mappen igen senere.</string>
@@ -546,11 +533,7 @@
     <string name="file_migration_cleaning">Rydder op …</string>
     <string name="file_migration_dialog_title">Opdaterer datamappen</string>
     <string name="file_migration_directory_already_exists">Datamappen findes allerede. Vælg en af følgende:</string>
-<<<<<<< HEAD
-    <string name="file_migration_failed_dir_already_exists">XeniaCloud mappe eksisterer allerede</string>
-=======
-    <string name="file_migration_failed_dir_already_exists">Nextcloud-mappen findes allerede</string>
->>>>>>> upstream/master
+    <string name="file_migration_failed_dir_already_exists">XeniaCloud-mappen findes allerede</string>
     <string name="file_migration_failed_not_enough_space">Brug for mere plads</string>
     <string name="file_migration_failed_not_readable">Kildefilen kunne ikke læses</string>
     <string name="file_migration_failed_not_writable">Der kunne ikke skrives til destinationsfilen</string>
@@ -868,12 +851,7 @@
     <string name="prefs_remove_e2e_keys_and_files">Fjern krypterede filer og nøgler</string>
     <string name="prefs_renew_e2e_certificate">Forny krypteringscertifikat</string>
     <string name="prefs_setup_e2e">Opsæt end-to-end kryptering</string>
-<<<<<<< HEAD
-    <string name="prefs_show_ecosystem_apps">Vis app skifter</string>
-=======
     <string name="prefs_show_ecosystem_apps">Vis appskifter</string>
-    <string name="prefs_show_ecosystem_apps_summary">Nextcloud-appanbefalinger i navigationspanelet</string>
->>>>>>> upstream/master
     <string name="prefs_show_hidden_files">Vis skjulte filer</string>
     <string name="prefs_sourcecode">Hent kildekode</string>
     <string name="prefs_sycned_folders_summary">Administrer mapper til automatisk upload</string>
@@ -1037,15 +1015,9 @@
     <string name="show_images">Vis fotos</string>
     <string name="show_less">Vis mindre</string>
     <string name="show_video">Vis videoer</string>
-<<<<<<< HEAD
-    <string name="sign_tos_failed">Tjek venligst servicevilkårene manuelt!</string>
-    <string name="signup_with_provider">Indskrivning hos udbyder</string>
-    <string name="single_sign_on_request_token" formatted="true">Tillad %1$s adgang til din XeniaCloud konto %2$s?</string>
-=======
     <string name="sign_tos_failed">Tjek servicevilkårene manuelt!</string>
     <string name="signup_with_provider">Tilmeld dig hos en udbyder</string>
-    <string name="single_sign_on_request_token" formatted="true">Tillad %1$s at få adgang til din Nextcloud-konto %2$s?</string>
->>>>>>> upstream/master
+    <string name="single_sign_on_request_token" formatted="true">Tillad %1$s at få adgang til din XeniaCloud-konto %2$s?</string>
     <string name="sort_by">Sorter efter</string>
     <string name="sort_favorites_first">Vis favoritter først</string>
     <string name="sort_folders_before_files">Sorter mapper før filer</string>

@@ -1017,13 +1017,8 @@
     <string name="show_video">Näita videoid</string>
     <string name="sign_tos_failed">Palun tutvu kasutustingimustega!</string>
     <string name="signup_with_provider">Või liitu teenusepakkujaga</string>
-<<<<<<< HEAD
     <string name="single_sign_on_request_token" formatted="true">Kas lubad „%1$s“ teenusel ligipääsu sinu XeniaCloudi kasutajakontole „%2$s“?</string>
-    <string name="sort_by">Sorteeri</string>
-=======
-    <string name="single_sign_on_request_token" formatted="true">Kas lubad „%1$s“ teenusel ligipääsu sinu Nextcloudi kasutajakontole „%2$s“?</string>
     <string name="sort_by">Järjesta</string>
->>>>>>> upstream/master
     <string name="sort_favorites_first">Järjesta lemmikud esimesena</string>
     <string name="sort_folders_before_files">Järjesta kaustad enne faile</string>
     <string name="ssl_validator_btn_details_hide">Peida</string>

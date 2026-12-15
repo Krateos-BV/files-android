@@ -122,7 +122,6 @@
     <string name="community_testing_bug_text">Gjetet një defekt? Diçka është e çuditshme?</string>
     <string name="community_testing_headline">Ndihmo duke testuar</string>
     <string name="community_testing_report_text">Raporto një problem në GitHub</string>
-    <string name="compose_activity_label">Asistenti Nextcloud</string>
     <string name="configure_new_media_folder_detection_notifications">Konfiguro</string>
     <string name="confirmation_remove_file_alert">Doni vërtet të hiqni %1$s?</string>
     <string name="confirmation_remove_files_alert">Doni vërtetë të hiqni artikujt e zgjedhur?</string>

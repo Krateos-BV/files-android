@@ -46,19 +46,7 @@ jobs:
               if: ${{ failure() }}
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-<<<<<<< HEAD
               run: scripts/reportTestFailure.sh "test" "Unit" ${{github.event.number}}
-=======
-              run: scripts/uploadReport.sh "${{ secrets.LOG_USERNAME }}" "${{ secrets.LOG_PASSWORD }}" ${{github.event.number}} "test" "Unit" ${{github.event.number}}
-
-            - name: Upload coverage to codecov
-              uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-              with:
-                  token: ${{ secrets.CODECOV_TOKEN }}
-                  flags: unit
-                  fail_ci_if_error: true
-                  files: app/build/reports/jacoco/jacocoTestGplayDebugUnitTestReport/jacoco.xml
->>>>>>> upstream/master
 
             # Upstream uploads the coverage report to codecov. This fork has no codecov
             # account, and the step carried fail_ci_if_error, so every run failed on the

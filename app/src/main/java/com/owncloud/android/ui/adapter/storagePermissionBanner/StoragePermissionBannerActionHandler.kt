@@ -21,17 +21,12 @@ import com.owncloud.android.utils.PermissionUtil
 fun StoragePermissionWarningBannerBinding.setup(activity: Activity, descriptionId: Int) {
     description.text = activity.getString(descriptionId)
 
-<<<<<<< HEAD
-    val isBrandedAndFlavourGplay = (MainApp.isClientBranded() && isFlavourGPlay())
+    val isBrandedAndFlavourGplay = (MainApp.isClientBranded && isFlavourGPlay())
     allFilesAccess.setVisibleIf(
         !PermissionUtil.checkAllFilesAccess() &&
             PermissionUtil.canRequestAllFilesAccess(activity) &&
             !isBrandedAndFlavourGplay
     )
-=======
-    val isBrandedAndFlavourGplay = (MainApp.isClientBranded && isFlavourGPlay())
-    allFilesAccess.setVisibleIf(!PermissionUtil.checkAllFilesAccess() && !isBrandedAndFlavourGplay)
->>>>>>> upstream/master
     allFilesAccess.setOnClickListener { activity.openAllFilesAccessSettings(REQ_ALL_FILES_ACCESS) }
 
     mediaReadOnly.setVisibleIf(!PermissionUtil.checkMediaAccess(activity))

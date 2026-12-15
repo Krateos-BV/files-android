@@ -238,12 +238,7 @@
     <string name="community_release_candidate_text">La version candidate (RC) est un instantané de la prochaine version et devrait être stable. Tester votre propre configuration peut aider à le vérifier. Inscrivez-vous au programme de test sur Google Play ou recherchez manuellement la section « Version » dans F-Droid.</string>
     <string name="community_testing_bug_text">Vous avez trouvé un bug ? Quelque chose vous semble étrange ?</string>
     <string name="community_testing_headline">Aidez en réalisant des tests</string>
-<<<<<<< HEAD
-    <string name="community_testing_report_text">Signaler un problème sur Github</string>
-=======
     <string name="community_testing_report_text">Signaler un problème sur GitHub</string>
-    <string name="compose_activity_label">Nextcloud Assistant</string>
->>>>>>> upstream/master
     <string name="configure_new_media_folder_detection_notifications">Configurer</string>
     <string name="confirm_removal">Retirer le chiffrement local</string>
     <string name="confirmation_remove_file_alert">Souhaitez-vous vraiment supprimer %1$s ?</string>
@@ -390,10 +385,6 @@
     <string name="e2e_signature_is_empty">Impossible de vérifier les métadonnées, la signature est vide.</string>
     <string name="ecosystem_apps_display_assistant">Assistant</string>
     <string name="ecosystem_apps_display_more">Plus</string>
-<<<<<<< HEAD
-=======
-    <string name="ecosystem_apps_more">Plus d’applications Nextcloud</string>
->>>>>>> upstream/master
     <string name="editor_web_view_cannot_open_file">Impossible d\'ouvrir le sélecteur de fichiers</string>
     <string name="email_pick_failed">Le choix de l\'adresse e-mail a échoué.</string>
     <string name="empty_albums_message">Vous pouvez organiser toutes vos photos dans autant d\'albums que vous voulez. Vous n\'avez pas créé d\'album pour le moment.</string>
@@ -541,15 +532,9 @@
     <string name="file_migration_checking_destination">Vérification de la destination…</string>
     <string name="file_migration_cleaning">Nettoyage…</string>
     <string name="file_migration_dialog_title">Mise à jour du dossier de stockage des données</string>
-<<<<<<< HEAD
-    <string name="file_migration_directory_already_exists">Le dossier de données existe déjà. Choisissez une des options suivantes :</string>
-    <string name="file_migration_failed_dir_already_exists">Le dossier XeniaCloud existe déjà</string>
-    <string name="file_migration_failed_not_enough_space">De l\'espace suplémentaire est nécessaire</string>
-=======
     <string name="file_migration_directory_already_exists">Le dossier de données existe déjà. Choisissez l’une des options suivantes :</string>
-    <string name="file_migration_failed_dir_already_exists">Le dossier Nextcloud existe déjà</string>
+    <string name="file_migration_failed_dir_already_exists">Le dossier XeniaCloud existe déjà</string>
     <string name="file_migration_failed_not_enough_space">Davantage d’espace est nécessaire</string>
->>>>>>> upstream/master
     <string name="file_migration_failed_not_readable">Impossible de lire le fichier source</string>
     <string name="file_migration_failed_not_writable">Impossible d’écrire dans le fichier de destination</string>
     <string name="file_migration_failed_while_coping">Échec lors de la migration</string>
@@ -867,12 +852,7 @@
     <string name="prefs_renew_e2e_certificate">Renouveler le certificat de chiffrement</string>
     <string name="prefs_setup_e2e">Configurer le chiffrement de bout en bout</string>
     <string name="prefs_show_ecosystem_apps">Afficher le sélecteur d\'applications</string>
-<<<<<<< HEAD
-    <string name="prefs_show_hidden_files">Afficher les fichiers cachés</string>
-=======
-    <string name="prefs_show_ecosystem_apps_summary">Suggestions d\'applications Nextcloud dans l\'en-tête de navigation</string>
     <string name="prefs_show_hidden_files">Afficher les fichiers masqués</string>
->>>>>>> upstream/master
     <string name="prefs_sourcecode">Obtenir le code source</string>
     <string name="prefs_sycned_folders_summary">Gérer les dossiers pour le téléversement automatique</string>
     <string name="prefs_synced_folders_local_path_title">Dossier local</string>
@@ -1035,15 +1015,9 @@
     <string name="show_images">Afficher les photos</string>
     <string name="show_less">Afficher moins</string>
     <string name="show_video">Afficher les vidéos</string>
-<<<<<<< HEAD
-    <string name="sign_tos_failed">Veuillez vérifier manuellement les conditions générales d\'utilisation</string>
-    <string name="signup_with_provider">Se connecter avec un fournisseur</string>
-    <string name="single_sign_on_request_token" formatted="true">Autoriser %1$s à accéder à votre compte XeniaCloud  %2$s ?</string>
-=======
     <string name="sign_tos_failed">Veuillez vérifier manuellement les conditions générales d’utilisation !</string>
     <string name="signup_with_provider">S’inscrire auprès d’un fournisseur</string>
-    <string name="single_sign_on_request_token" formatted="true">Autoriser %1$s à accéder à votre compte Nextcloud %2$s ?</string>
->>>>>>> upstream/master
+    <string name="single_sign_on_request_token" formatted="true">Autoriser %1$s à accéder à votre compte XeniaCloud %2$s ?</string>
     <string name="sort_by">Trier par</string>
     <string name="sort_favorites_first">Trier les favoris en premier</string>
     <string name="sort_folders_before_files">Trier les dossiers avant les fichiers</string>

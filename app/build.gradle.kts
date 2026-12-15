@@ -112,11 +112,6 @@ android {
         minSdk = 28
         compileSdk = 37
         targetSdk = 36
-        // mayor.minor.hotfix.increment (for increment: 01-50=Alpha / 51-89=RC / 90-99=stable)
-        // xx   .xxx  .xx    .xx
-        versionCode = 350020000
-        versionName = "35.2.0 Alpha 51"
-
         buildConfigField("boolean", "CI", ciBuild.toString())
         buildConfigField("boolean", "RUNTIME_PERF_ANALYSIS", perfAnalysis.toString())
 
@@ -124,13 +119,10 @@ android {
         testInstrumentationRunner = if (shotTest) "com.karumi.shot.ShotTestRunner"
         else "com.nextcloud.client.TestRunner"
 
-<<<<<<< HEAD
         // CalVer YY.M.D.ID; versionCode is the date-encoded integer YYMMDDID (ID zero-padded to 3 digits)
         versionCode = 260919000
         versionName = "26.9.19.0"
 
-=======
->>>>>>> upstream/master
         // adapt structure from Eclipse to Gradle/Android Studio expectations;
         // see http://tools.android.com/tech-docs/new-build-system/user-guide#TOC-Configuring-the-Structure
 
@@ -155,15 +147,12 @@ android {
         buildTypes {
             release {
                 buildConfigField("String", "NC_TEST_SERVER_DATA_STRING", "\"\"")
-<<<<<<< HEAD
                 isMinifyEnabled = true
                 isShrinkResources = true
                 proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-=======
                 ndk {
                     abiFilters += allAbis
                 }
->>>>>>> upstream/master
             }
             debug {
                 enableUnitTestCoverage = project.hasProperty("coverage")
