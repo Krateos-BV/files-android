@@ -104,7 +104,7 @@ class DownloadIT : AbstractOnServerIT() {
 
         // test against hardcoded path to make sure that it is correct
         val accountRoot = "/storage/emulated/0/Android/media/" + targetContext.packageName + "/" +
-            MainApp.getDataFolder() + "/" + Uri.encode(account.name, "@")
+            MainApp.dataFolder + "/" + Uri.encode(account.name, "@")
 
         Assert.assertEquals(accountRoot + "/testUpload/nonEmpty.txt", file1.storagePath)
         Assert.assertEquals(accountRoot + "/testUpload/nonEmpty2.txt", file2.storagePath)
