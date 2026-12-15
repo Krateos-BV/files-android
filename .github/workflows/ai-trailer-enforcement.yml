@@ -12,6 +12,9 @@
 # This checks each commit on its own and fails when one carries machine evidence
 # of agent authorship but no disclosure. A commit with no agent Co-Authored-By
 # never triggers it, so human work needs no exemption.
+#
+# On an upstream sync PR (head branch upstream-sync/*) only the commits authored in
+# this fork are checked; see check-assisted-by.sh, OWN_COMMITS_ONLY.
 name: AI trailer enforcement
 
 on:
@@ -39,4 +42,6 @@ jobs:
       - name: Every agent-co-authored commit carries an Assisted-by trailer
         env:
           BASE_REF: ${{ github.base_ref }}
+          # On an upstream sync PR the commits upstream wrote are not ours to amend.
+          OWN_COMMITS_ONLY: ${{ startsWith(github.head_ref, 'upstream-sync/') && '1' || '' }}
         run: bash .github/workflows/scripts/check-assisted-by.sh "origin/${BASE_REF}" HEAD
