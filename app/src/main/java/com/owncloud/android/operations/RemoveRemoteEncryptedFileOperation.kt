@@ -120,13 +120,13 @@ class RemoveRemoteEncryptedFileOperation internal constructor(
         @Suppress("DEPRECATION")
         val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
         val privateKey = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.PRIVATE_KEY)
-        val certificate = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.CERTIFICATE)
+        val publicKey = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.PUBLIC_KEY)
 
         val (metadataExists, metadata) = EncryptionUtils.retrieveMetadataV1(
             parentFolder,
             client,
             privateKey,
-            certificate,
+            publicKey,
             arbitraryDataProvider,
             user,
             e2eeVersion.value
@@ -140,7 +140,7 @@ class RemoveRemoteEncryptedFileOperation internal constructor(
 
         val encryptedFolderMetadata = EncryptionUtils.encryptFolderMetadata(
             metadata,
-            certificate,
+            publicKey,
             parentFolder.localId,
             user,
             arbitraryDataProvider

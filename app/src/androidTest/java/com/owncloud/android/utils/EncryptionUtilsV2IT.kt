@@ -233,7 +233,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         val metadataKeyBase64 = EncryptionUtils.generateKeyString()
         val metadataKey = EncryptionUtils.decodeStringToBase64Bytes(metadataKeyBase64)
 
-        val user = DecryptedUser("t1", encryptionTestUtils.t1Certificate, null)
+        val user = DecryptedUser("t1", encryptionTestUtils.t1PublicKey, null)
 
         val encryptedUser = encryptionUtilsV2.encryptUser(user, metadataKey)
         assertNotEquals(encryptedUser.encryptedMetadataKey, metadataKeyBase64)
@@ -862,7 +862,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
             """.trimMargin()
 
         val privateKey = EncryptionUtils.PEMtoPrivateKey(encryptionTestUtils.t1PrivateKey)
-        val certificateT1 = EncryptionUtils.convertCertFromString(encryptionTestUtils.t1Certificate)
+        val certificateT1 = EncryptionUtils.convertCertFromString(encryptionTestUtils.t1PublicKey)
         val certificateEnc2 = EncryptionUtils.convertCertFromString(enc2Cert)
 
         val signed = encryptionUtilsV2.signMessage(
@@ -885,7 +885,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         val sut = "randomstring123"
 
         val privateKey = EncryptionUtils.PEMtoPrivateKey(encryptionTestUtils.t1PrivateKey)
-        val certificate = EncryptionUtils.convertCertFromString(encryptionTestUtils.t1Certificate)
+        val certificate = EncryptionUtils.convertCertFromString(encryptionTestUtils.t1PublicKey)
 
         val signed = encryptionUtilsV2.signMessage(
             certificate,
@@ -908,7 +908,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
 
         val metadata = EncryptionTestUtils().generateFolderMetadataV2(
             client.userId,
-            EncryptionTestIT.certificate
+            EncryptionTestIT.publicKey
         )
 
         RefreshFolderOperation.updateFileNameForEncryptedFile(storageManager, metadata, folder)
@@ -924,7 +924,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
     @Throws(Exception::class, Throwable::class)
     fun encryptionMetadataV2() {
         val decryptedFolderMetadata1: DecryptedFolderMetadataFile =
-            EncryptionTestUtils().generateFolderMetadataV2(client.userId, EncryptionTestIT.certificate)
+            EncryptionTestUtils().generateFolderMetadataV2(client.userId, EncryptionTestIT.publicKey)
         setE2EECapabilityVersion(E2EVersion.fromValue(decryptedFolderMetadata1.version))
         val root = OCFile("/")
         storageManager.saveFile(root)
@@ -943,7 +943,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
             folder,
             storageManager,
             client,
-            EncryptionTestIT.certificate,
+            EncryptionTestIT.publicKey,
             user,
             targetContext,
             arbitraryDataProvider

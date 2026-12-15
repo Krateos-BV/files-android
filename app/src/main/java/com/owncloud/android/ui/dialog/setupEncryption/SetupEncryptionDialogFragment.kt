@@ -149,28 +149,47 @@ class SetupEncryptionDialogFragment :
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val downloadedKeys = downloadKeyResult as? DownloadKeyResult.Success
-                if (downloadedKeys == null) {
+                if (downloadKeyResult !is DownloadKeyResult.Success) {
                     Log_OC.d(TAG, "DownloadKeyResult is not success")
                     return@launch
                 }
 
+                val privateKey = (downloadKeyResult as DownloadKeyResult.Success).privateKey
                 val mnemonicUnchanged = binding.encryptionPasswordInput.text.toString().trim()
                 val mnemonic =
                     binding.encryptionPasswordInput.text.toString().replace("\\s".toRegex(), "")
                         .lowercase()
                 val decryptedPrivateKey = CryptoHelper.decryptPrivateKey(
-                    downloadedKeys.privateKey,
+                    privateKey,
                     mnemonic
                 )
                 val accountName = user?.accountName ?: return@launch
 
-                // check if private key matches the certificate
+                arbitraryDataProvider?.storeOrUpdateKeyValue(
+                    accountName,
+                    EncryptionUtils.PRIVATE_KEY,
+                    decryptedPrivateKey
+                )
+
+                Log_OC.d(TAG, "Private key successfully decrypted and stored")
+
+                arbitraryDataProvider?.storeOrUpdateKeyValue(
+                    accountName,
+                    EncryptionUtils.MNEMONIC,
+                    mnemonicUnchanged
+                )
+
+                // check if private key and public key match
+                val publicKey = arbitraryDataProvider?.getValue(
+                    accountName,
+                    EncryptionUtils.PUBLIC_KEY
+                )
+
                 val firstKey = EncryptionUtils.generateKey()
                 val base64encodedKey = EncryptionUtils.encodeBytesToBase64String(firstKey)
                 val encryptedString = EncryptionUtils.encryptStringAsymmetric(
                     base64encodedKey,
-                    downloadedKeys.certificate
+                    publicKey
                 )
                 val decryptedString = EncryptionUtils.decryptStringAsymmetric(
                     encryptedString,
@@ -182,18 +201,6 @@ class SetupEncryptionDialogFragment :
                     EncryptionUtils.reportE2eError(arbitraryDataProvider, user)
                     throw Exception("Keys do not match")
                 }
-
-                arbitraryDataProvider?.run {
-                    storeOrUpdateKeyValue(accountName, EncryptionUtils.PRIVATE_KEY, decryptedPrivateKey)
-                    storeOrUpdateKeyValue(accountName, EncryptionUtils.MNEMONIC, mnemonicUnchanged)
-                    storeOrUpdateKeyValue(accountName, EncryptionUtils.CERTIFICATE, downloadedKeys.certificate)
-                    storeOrUpdateKeyValue(
-                        accountName,
-                        EncryptionUtils.SERVER_PUBLIC_KEY,
-                        downloadedKeys.serverPublicKey
-                    )
-                }
-                Log_OC.d(TAG, "Private key successfully decrypted and stored")
 
                 withContext(Dispatchers.Main) {
                     dialog.dismiss()
@@ -258,6 +265,7 @@ class SetupEncryptionDialogFragment :
         downloadKeyResult = withContext(Dispatchers.IO) {
             val weakContext = WeakReference(context).get() ?: return@withContext DownloadKeyResult.UnexpectedError()
             val user = user ?: return@withContext DownloadKeyResult.UnexpectedError()
+            val dataProvider = arbitraryDataProvider ?: return@withContext DownloadKeyResult.UnexpectedError()
 
             val certificateOperation = GetCertificateRemoteOperation()
             val certificateResult = certificateOperation.executeNextcloudClient(user, weakContext)
@@ -277,16 +285,19 @@ class SetupEncryptionDialogFragment :
                 return@withContext DownloadKeyResult.ServerPublicKeyUnavailable()
             }
 
-            val serverPublicKey = serverPublicKeyResult.resultData
+            val serverKey = serverPublicKeyResult.resultData
             val certificateAsString = certificateResult.resultData
-            val isCertificateValid = certificateValidator?.validate(
-                serverPublicKeyString = serverPublicKey,
-                certificate = certificateAsString
-            )
+            val isCertificateValid = certificateValidator?.validate(serverKey, certificateAsString)
 
             if (isCertificateValid == false) {
-                return@withContext DownloadKeyResult.CertificateNotSignedByCurrentServerKey()
+                return@withContext DownloadKeyResult.CertificateVerificationFailed()
             }
+
+            dataProvider.storeOrUpdateKeyValue(
+                user.accountName,
+                EncryptionUtils.PUBLIC_KEY,
+                certificateAsString
+            )
 
             val privateKeyOperation = GetPrivateKeyRemoteOperation()
             val privateKeyResult = privateKeyOperation.executeNextcloudClient(user, weakContext)
@@ -295,12 +306,12 @@ class SetupEncryptionDialogFragment :
                 keyResult = KEY_EXISTING_USED
                 val privateKey = privateKeyResult.resultData?.getKey()
                 if (privateKey == null) {
-                    DownloadKeyResult.PrivateKeyUnavailable()
+                    DownloadKeyResult.ServerPrivateKeyUnavailable()
                 } else {
-                    DownloadKeyResult.Success(privateKey, certificateAsString, serverPublicKey)
+                    DownloadKeyResult.Success(privateKey)
                 }
             } else {
-                DownloadKeyResult.PrivateKeyUnavailable()
+                DownloadKeyResult.ServerPrivateKeyUnavailable()
             }
         }
 

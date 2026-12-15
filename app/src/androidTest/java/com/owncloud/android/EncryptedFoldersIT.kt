@@ -185,12 +185,12 @@ open class EncryptedFoldersIT : AbstractOnServerIT() {
     }
 
     private fun uploadFolderMetadata(ocFile: OCFile) {
-        val certificate = arbitraryDataProvider.getValue(user, EncryptionUtils.CERTIFICATE)
+        val publicKey = arbitraryDataProvider.getValue(user, EncryptionUtils.PUBLIC_KEY)
         val privateKey = arbitraryDataProvider.getValue(user, EncryptionUtils.PRIVATE_KEY)
         val uploadedMetadata = encryptionKeyGenerator.uploadEncryptedFolderMetadata(
             ocFile,
             client,
-            certificate,
+            publicKey,
             privateKey,
             storageManager,
             arbitraryDataProvider

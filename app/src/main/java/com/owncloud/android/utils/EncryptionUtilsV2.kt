@@ -557,9 +557,9 @@ class EncryptionUtilsV2 {
             } else {
                 // new metadata
                 val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
-                val certificate: String = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.CERTIFICATE)
+                val publicKey: String = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.PUBLIC_KEY)
                 createDecryptedFolderMetadataFile(storageManager.getE2EEVersion(user)).apply {
-                    users = mutableListOf(DecryptedUser(client.userId, certificate, null))
+                    users = mutableListOf(DecryptedUser(client.userId, publicKey, null))
                 }
             }
 
@@ -625,16 +625,16 @@ class EncryptionUtilsV2 {
                     user,
                     folder.localId
                 )
-                val certificate: String = arbitraryDataProvider.getValue(
+                val publicKey: String = arbitraryDataProvider.getValue(
                     user.accountName,
-                    EncryptionUtils.CERTIFICATE
+                    EncryptionUtils.PUBLIC_KEY
                 )
 
                 // migrate to v2
                 migrateV1ToV2andUpload(
                     decryptedV1,
                     client.userIdPlain,
-                    certificate,
+                    publicKey,
                     folder,
                     storageManager,
                     client,
@@ -796,7 +796,7 @@ class EncryptionUtilsV2 {
     ) {
         val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
         val privateKeyString: String = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.PRIVATE_KEY)
-        val certificateString: String = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.CERTIFICATE)
+        val publicKeyString: String = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.PUBLIC_KEY)
 
         val encryptedFolderMetadata = encryptFolderMetadataFile(
             metadata,
@@ -810,7 +810,7 @@ class EncryptionUtilsV2 {
             arbitraryDataProvider
         )
         val serializedFolderMetadata = EncryptionUtils.serializeJSON(encryptedFolderMetadata, true)
-        val cert = EncryptionUtils.convertCertFromString(certificateString)
+        val cert = EncryptionUtils.convertCertFromString(publicKeyString)
         val privateKey = EncryptionUtils.PEMtoPrivateKey(privateKeyString)
 
         val signature = getMessageSignature(cert, privateKey, encryptedFolderMetadata)

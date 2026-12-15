@@ -38,12 +38,6 @@ class E2EEActionResolver @Inject constructor(
         storageManager.setReadOnly(file, true)
     }
 
-    suspend fun setReadOnlyAndCanDecrypt(file: OCFile): Boolean = withContext(Dispatchers.IO) {
-        storageManager.setReadOnly(file, true)
-        val capability = storageManager.getCapability(accountManager.user.accountName)
-        return@withContext inspector.canDecryptFolderMetadata(file, capability)
-    }
-
     suspend fun checkFolderMetadataKey(file: OCFile): Boolean = withContext(Dispatchers.IO) {
         val capability = storageManager.getCapability(accountManager.user.accountName)
         val canDecrypt = inspector.canDecryptFolderMetadata(file, capability)
@@ -81,15 +75,13 @@ class E2EEActionResolver @Inject constructor(
     }
 
     private suspend fun compareKeys(): E2EEKeyCheck {
-        val storedCertificate = arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.CERTIFICATE)
+        val storedPublicKey = arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.PUBLIC_KEY)
 
-        return when (val result = inspector.compareWithServerCertificate(storedCertificate)) {
+        return when (val result = inspector.compareWithServerKey(storedPublicKey)) {
             is DownloadKeyResult.CompareKeys ->
                 if (result.same) E2EEKeyCheck.SAME_AS_SERVER else E2EEKeyCheck.DIFFERS_FROM_SERVER
 
-            is DownloadKeyResult.NoCertificateOnServer -> E2EEKeyCheck.ONLY_ON_DEVICE
-
-            is DownloadKeyResult.CertificateNotSignedByStoredServerKey -> E2EEKeyCheck.UNTRUSTED_CERTIFICATE
+            is DownloadKeyResult.NoServerKey -> E2EEKeyCheck.ONLY_ON_DEVICE
 
             else -> E2EEKeyCheck.CHECK_FAILED
         }
