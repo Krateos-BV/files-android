@@ -26,7 +26,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.navigation.NavigationView
-import com.nextcloud.android.common.core.utils.ecosystem.EcosystemManager
+import com.nextcloud.client.ecosystem.XeniaEcosystemManager
 import com.nextcloud.android.common.ui.color.ColorUtil
 import com.nextcloud.client.account.User
 import com.nextcloud.client.di.Injectable
@@ -97,7 +97,7 @@ abstract class DrawerActivity :
     var bottomNavigationView: BottomNavigationView? = null
         private set
 
-    lateinit var ecosystemManager: EcosystemManager
+    lateinit var ecosystemManager: XeniaEcosystemManager
         private set
 
     internal var drawerNavigationView: NavigationView? = null
@@ -167,7 +167,7 @@ abstract class DrawerActivity :
         externalLinksProvider = ExternalLinksProvider(contentResolver)
         externalLinksSynchronizer =
             ExternalLinksSynchronizer(this, externalLinksProvider, ArbitraryDataProviderImpl(this))
-        ecosystemManager = EcosystemManager(this)
+        ecosystemManager = XeniaEcosystemManager(this)
     }
 
     public override fun onRestoreInstanceState(savedInstanceState: Bundle) {

@@ -15,8 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
-import com.nextcloud.android.common.core.utils.ecosystem.EcosystemApp
-import com.nextcloud.utils.LinkHelper
+import com.nextcloud.client.ecosystem.XeniaEcosystemApp
 import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.R
 import com.owncloud.android.ui.activity.drawer.DrawerActivity
@@ -45,10 +44,13 @@ class EcosystemAppsBanner(
         val assistantView = banner.findViewById<LinearLayout>(R.id.drawer_ecosystem_assistant)
 
         activity.user.getOrNull()?.accountName?.let { accountName ->
-            notesView.setOnClickListener { activity.ecosystemManager.openApp(EcosystemApp.NOTES, accountName) }
-            talkView.setOnClickListener { activity.ecosystemManager.openApp(EcosystemApp.TALK, accountName) }
+            notesView.setOnClickListener { activity.ecosystemManager.openApp(XeniaEcosystemApp.NOTES, accountName) }
+            talkView.setOnClickListener { activity.ecosystemManager.openApp(XeniaEcosystemApp.TALK, accountName) }
         }
-        moreView.setOnClickListener { LinkHelper.openAppStore(APP_STORE_QUERY, true, activity) }
+        // TODO(XNT-54): re-enable once XeniaCloud has real store listings. Upstream points this at a
+        //  Play Store search for its own publisher; there is nothing to search for yet, so the tile is
+        //  hidden rather than sending users to an empty result - or worse, to upstream's apps.
+        moreView.visibility = View.GONE
         assistantView.setOnClickListener { navigator.startAssistantScreen() }
         assistantView.isVisible = activity.isAssistantAvailable
 
@@ -66,7 +68,6 @@ class EcosystemAppsBanner(
     }
 
     companion object {
-        private const val APP_STORE_QUERY = "Nextcloud"
         private const val LIGHT_TONE_THRESHOLD = 80.0
     }
 }

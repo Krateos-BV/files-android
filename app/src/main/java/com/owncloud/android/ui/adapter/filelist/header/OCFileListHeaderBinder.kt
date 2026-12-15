@@ -8,8 +8,8 @@ package com.owncloud.android.ui.adapter.filelist.header
 
 import android.app.Activity
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.nextcloud.android.common.core.utils.ecosystem.EcosystemApp
 import com.nextcloud.client.account.User
+import com.nextcloud.client.ecosystem.XeniaEcosystemApp
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.owncloud.android.R
@@ -18,6 +18,7 @@ import com.owncloud.android.databinding.ListHeaderOpenInBinding
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.resources.status.OCCapability
 import com.owncloud.android.ui.activity.drawer.DrawerActivity
+import com.owncloud.android.ui.adapter.filelist.data.OCFileListAdapterHelper
 import com.owncloud.android.ui.adapter.filelist.recommended.RecommendedFilesAdapter
 import com.owncloud.android.ui.interfaces.OCFileListFragmentInterface
 import com.owncloud.android.ui.preview.text.PreviewTextFragment
@@ -51,9 +52,7 @@ internal class OCFileListHeaderBinder(
             return false
         }
 
-        val notesFolderPath = capability.notesFolderPath
-        val currentPath = directory?.decryptedRemotePath
-        return notesFolderPath != null && currentPath?.startsWith(notesFolderPath) == true
+        return OCFileListAdapterHelper.isInNotesFolder(capability.notesFolderPath, directory?.decryptedRemotePath)
     }
     // endregion
 
@@ -107,7 +106,7 @@ internal class OCFileListHeaderBinder(
 
         val ecosystemManager = (activity as? DrawerActivity)?.ecosystemManager ?: return
         binding.openInButton.setOnClickListener {
-            ecosystemManager.openApp(EcosystemApp.NOTES, currentUser().accountName)
+            ecosystemManager.openApp(XeniaEcosystemApp.NOTES, currentUser().accountName)
         }
     }
     // endregion

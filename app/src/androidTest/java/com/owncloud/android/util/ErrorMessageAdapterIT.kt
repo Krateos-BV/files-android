@@ -26,8 +26,9 @@ import org.junit.runner.RunWith
 class ErrorMessageAdapterIT {
     @Test
     fun getErrorCauseMessageForForbiddenRemoval() {
-        val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
-        val user: User = MockUser("name", ACCOUNT_TYPE)
+        val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+        val resources = targetContext.resources
+        val user: User = MockUser("name", MainApp.getAccountType(targetContext))
         val context = MainApp.getAppContext()
 
         val errorMessage = getErrorCauseMessage(
@@ -49,6 +50,5 @@ class ErrorMessageAdapterIT {
     companion object {
         private const val PATH_TO_DELETE = "/path/to/a.file"
         private const val EXPECTED_ERROR_MESSAGE = "You are not permitted to delete this file"
-        private const val ACCOUNT_TYPE = "nextcloud"
     }
 }

@@ -9,6 +9,7 @@ package com.owncloud.android.utils
 import android.view.View
 import android.widget.FrameLayout
 import androidx.test.platform.app.InstrumentationRegistry
+import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -19,7 +20,7 @@ import org.junit.Test
  * Snackbars must sit above the bottom chrome rather than on top of it — see XNT-119, where the
  * export confirmation covered the bottom navigation bar.
  */
-class DisplayUtilsSnackbarAnchorIT {
+class SnackbarUtilAnchorIT {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     private fun hierarchy(fabVisibility: Int, bottomNavVisibility: Int): Triple<View, View, View> {
@@ -47,28 +48,28 @@ class DisplayUtilsSnackbarAnchorIT {
     fun anchorsToFabWhenItIsVisible() {
         val (content, fab, _) = hierarchy(View.VISIBLE, View.VISIBLE)
 
-        assertEquals(fab, DisplayUtils.findBottomChromeAnchor(content))
+        assertEquals(fab, SnackbarUtil.findBottomChromeAnchor(content))
     }
 
     @Test
     fun anchorsToBottomNavigationWhenFabIsHidden() {
         val (content, _, bottomNav) = hierarchy(View.GONE, View.VISIBLE)
 
-        assertEquals(bottomNav, DisplayUtils.findBottomChromeAnchor(content))
+        assertEquals(bottomNav, SnackbarUtil.findBottomChromeAnchor(content))
     }
 
     @Test
     fun anchorsToNothingWhenNoBottomChromeIsShown() {
         val (content, _, _) = hierarchy(View.GONE, View.GONE)
 
-        assertNull(DisplayUtils.findBottomChromeAnchor(content))
+        assertNull(SnackbarUtil.findBottomChromeAnchor(content))
     }
 
     @Test
     fun prefersTheFabOverTheBottomNavigationBarWhenBothAreVisible() {
         val (content, fab, bottomNav) = hierarchy(View.VISIBLE, View.VISIBLE)
 
-        val anchor = DisplayUtils.findBottomChromeAnchor(content)
+        val anchor = SnackbarUtil.findBottomChromeAnchor(content)
 
         assertEquals(fab, anchor)
         assertNotEquals(bottomNav, anchor)
@@ -78,7 +79,7 @@ class DisplayUtilsSnackbarAnchorIT {
     fun anchorsToBottomNavigationWhenFabIsInvisibleRatherThanGone() {
         val (content, _, bottomNav) = hierarchy(View.INVISIBLE, View.VISIBLE)
 
-        assertEquals(bottomNav, DisplayUtils.findBottomChromeAnchor(content))
+        assertEquals(bottomNav, SnackbarUtil.findBottomChromeAnchor(content))
     }
 
     @Test
@@ -91,6 +92,6 @@ class DisplayUtilsSnackbarAnchorIT {
         val leaf = View(context)
         nested.addView(leaf)
 
-        assertEquals(fab, DisplayUtils.findBottomChromeAnchor(leaf))
+        assertEquals(fab, SnackbarUtil.findBottomChromeAnchor(leaf))
     }
 }

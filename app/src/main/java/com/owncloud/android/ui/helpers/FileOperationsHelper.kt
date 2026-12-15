@@ -15,6 +15,7 @@
 package com.owncloud.android.ui.helpers
 
 import android.app.Activity
+import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -28,18 +29,26 @@ import android.view.View
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
+import androidx.work.WorkInfo
+import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.BackgroundJobManager
+import com.nextcloud.client.jobs.FilesExportWork
+import com.nextcloud.client.jobs.JobInfo
 import com.nextcloud.client.jobs.download.FileDownloadHelper
 import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.utils.AppConstants
 import com.nextcloud.utils.EditorUtils
+import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.SnackbarUtil.show
 import com.nextcloud.utils.extensions.isLocalETagOutdated
+import com.nextcloud.utils.export.ExportSummary
 import com.nextcloud.utils.extensions.toEncryptionEvent
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
@@ -784,9 +793,60 @@ class FileOperationsHelper(
         }
     }
 
-    fun exportFiles(files: Collection<OCFile>, backgroundJobManager: BackgroundJobManager) {
-        backgroundJobManager.startImmediateFilesExportJob(files)
+    /**
+     * Starts the export job and, when the starting screen is still around, confirms the outcome with a
+     * snackbar (XNT-119). The summary notification raised by [FilesExportWork] reports it either way.
+     */
+    fun exportFiles(
+        files: Collection<OCFile>,
+        context: Context?,
+        view: View?,
+        backgroundJobManager: BackgroundJobManager
+    ) {
+        val job = backgroundJobManager.startImmediateFilesExportJob(files)
+
+        val lifecycleOwner = context as? LifecycleOwner
+        if (view == null || lifecycleOwner == null) {
+            return
+        }
+
+        lateinit var observer: Observer<JobInfo?>
+        observer = Observer { jobInfo ->
+            if (jobInfo?.state == WorkInfo.State.SUCCEEDED.name) {
+                job.removeObserver(observer)
+                showExportResult(view, jobInfo)
+            }
+        }
+        job.observe(lifecycleOwner, observer)
     }
+
+    private fun showExportResult(view: View, jobInfo: JobInfo) {
+        val exported = jobInfo.output.readCount(FilesExportWork.EXPORTED_COUNT)
+        val failed = jobInfo.output.readCount(FilesExportWork.FAILED_COUNT)
+
+        if (!ExportSummary.shouldConfirmOnScreen(view.isAttachedToWindow, exported, failed)) {
+            return
+        }
+
+        val summary = ExportSummary.of(exported, failed)
+        val message = view.resources.getQuantityString(summary.messageRes, summary.quantity, summary.quantity)
+
+        val snackbar = Snackbar.make(view, message, Snackbar.LENGTH_LONG)
+        if (ExportSummary.shouldOfferLocateFolder(exported)) {
+            snackbar.setAction(R.string.locate_folder) {
+                val intent = Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                try {
+                    view.context.startActivity(intent)
+                } catch (_: ActivityNotFoundException) {
+                    Log_OC.w(TAG, "No activity handles ACTION_VIEW_DOWNLOADS")
+                }
+            }
+        }
+        SnackbarUtil.anchorAboveBottomChrome(snackbar, view)
+        snackbar.show()
+    }
+
+    private fun Map<String, Any?>.readCount(key: String): Int = this[key] as? Int ?: 0
     // endregion
 
     // region Albums

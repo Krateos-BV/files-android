@@ -85,7 +85,6 @@ abstract class AbstractOnServerIT : AbstractIT() {
     }
 
     companion object {
-        private const val SERVER_ACCOUNT_TYPE = "nextcloud"
         private const val SERVER_VERSION = "14.0.0.0"
         private const val ROOT_PATH = "/"
         private const val TEAM_FOLDER_PERMISSION = "M"
@@ -106,7 +105,7 @@ abstract class AbstractOnServerIT : AbstractIT() {
         fun beforeAll() {
             rethrowClientSetupFailure {
                 targetContext = InstrumentationRegistry.getInstrumentation().targetContext
-                removeAccountsOfType(SERVER_ACCOUNT_TYPE)
+                removeAccountsOfType(MainApp.getAccountType(targetContext))
 
                 val arguments = InstrumentationRegistry.getArguments()
                 val baseUrl = Uri.parse(arguments.requireString("TEST_SERVER_URL"))

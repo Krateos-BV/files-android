@@ -7,6 +7,7 @@
 
 package com.nextcloud.utils.extensions
 
+import android.content.Context
 import android.view.View
 import androidx.annotation.IdRes
 import com.nextcloud.client.jobs.BackgroundJobManager
@@ -32,10 +33,12 @@ fun FileOperationsHelper.handle(@IdRes itemId: Int, file: OCFile, view: View?): 
 fun FileOperationsHelper.handle(
     @IdRes itemId: Int,
     files: Collection<OCFile>,
+    context: Context?,
+    view: View?,
     backgroundJobManager: BackgroundJobManager
 ): Boolean {
     when (itemId) {
-        R.id.action_export_file -> exportFiles(files, backgroundJobManager)
+        R.id.action_export_file -> exportFiles(files, context, view, backgroundJobManager)
         R.id.action_add_to_album -> addFileToAlbum(files)
         else -> return false
     }

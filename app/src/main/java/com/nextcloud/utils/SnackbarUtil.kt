@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import androidx.annotation.StringRes
+import androidx.annotation.VisibleForTesting
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import com.google.android.material.snackbar.Snackbar
@@ -73,7 +74,7 @@ object SnackbarUtil {
             return null
         }
 
-        return Snackbar.make(view, message, duration).anchoredToFloatingActionButton(view)
+        return Snackbar.make(view, message, duration).also { anchorAboveBottomChrome(it, view) }
     }
 
     @JvmStatic
@@ -92,11 +93,43 @@ object SnackbarUtil {
     private fun Activity?.hostView(): View? =
         this?.takeUnless { it.isFinishing || it.isDestroyed }?.findViewById(android.R.id.content)
 
-    private fun Snackbar.anchoredToFloatingActionButton(host: View): Snackbar = apply {
-        val fab = host.rootView.findViewById<View>(R.id.fab_main)
-        if (fab != null && fab.isVisible && fab.isAttachedToWindow) {
-            anchorView = fab
+    /**
+     * Keep a [Snackbar] clear of the bottom chrome it would otherwise cover (XNT-119).
+     *
+     * Prefers the FAB, which already floats above the bottom navigation bar. The FAB is hidden on
+     * screens that offer nothing to create, so fall back to the navigation bar itself rather than
+     * leaving the snackbar unanchored on top of it.
+     */
+    @JvmStatic
+    fun anchorAboveBottomChrome(snackbar: Snackbar, view: View) {
+        findBottomChromeAnchor(view)?.let { snackbar.anchorView = it }
+    }
+
+    @JvmStatic
+    fun anchorAboveBottomChrome(snackbar: Snackbar, activity: Activity) {
+        activity.findViewById<View>(android.R.id.content)?.let { anchorAboveBottomChrome(snackbar, it) }
+    }
+
+    /**
+     * @return the view [anchorAboveBottomChrome] would anchor to, or `null` when no bottom chrome is on
+     * screen and the snackbar can sit at the bottom edge.
+     */
+    @VisibleForTesting
+    @JvmStatic
+    fun findBottomChromeAnchor(view: View): View? {
+        val root = view.rootView
+
+        val fab = root.findViewById<View>(R.id.fab_main)
+        if (fab != null && fab.isVisible) {
+            return fab
         }
+
+        val bottomNavigation = root.findViewById<View>(R.id.bottom_navigation)
+        if (bottomNavigation != null && bottomNavigation.isVisible) {
+            return bottomNavigation
+        }
+
+        return null
     }
 
     private fun onMainThread(action: () -> Unit) {

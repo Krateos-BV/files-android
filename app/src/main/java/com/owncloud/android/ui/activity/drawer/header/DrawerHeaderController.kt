@@ -11,7 +11,6 @@ import android.view.View
 import android.webkit.URLUtil
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
 import com.nextcloud.utils.GlideHelper
 import com.owncloud.android.R
@@ -53,22 +52,18 @@ class DrawerHeaderController(private val activity: DrawerActivity, navigator: Dr
             activity,
             activity.userAccountManager.currentOwnCloudAccount,
             serverLogoURL,
-            ServerLogoTarget(activity.resources, primaryColor) { setHeaderLogo(header, it, capability.serverName) },
+            ServerLogoTarget(activity.resources, primaryColor) { setHeaderLogo(header, it) },
             R.drawable.background
         )
     }
 
-    private fun setHeaderLogo(header: View, drawable: Drawable, serverName: String?) {
+    // The server name is deliberately not drawn beside the logo. Upstream assumes a themed instance
+    // supplies an icon-only mark that the name completes; XeniaCloud's theming logo is a full
+    // wordmark, so drawing both renders the brand name twice.
+    private fun setHeaderLogo(header: View, drawable: Drawable) {
         header.findViewById<ImageView>(R.id.drawer_header_logo).run {
             setImageDrawable(drawable)
             adjustViewBounds = true
-        }
-
-        if (serverName.isNullOrEmpty()) return
-        header.findViewById<TextView>(R.id.drawer_header_server_name).run {
-            visibility = View.VISIBLE
-            text = serverName
-            setTextColor(brandingColors.textColor)
         }
     }
 }
