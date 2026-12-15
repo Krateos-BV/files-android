@@ -8,6 +8,15 @@
 # so it can be run against any range locally:
 #
 #   .github/workflows/scripts/check-assisted-by.sh origin/master HEAD
+#
+# OWN_COMMITS_ONLY=1 checks only the commits authored in this fork: the ones on the
+# branch's first-parent line. An upstream sync branch is main plus `git merge
+# upstream/master` (see xenia-upstream-sync.yml), so every commit upstream authored sits
+# behind the second parent of a merge commit, and so does everything later merged in from
+# a release tag. Those commits were written and published by someone else; we cannot add
+# a trailer to them, and failing on them blocked every sync PR. What we commit ourselves
+# on the sync branch (conflict resolutions, tag-merge commits) is on the first-parent line
+# and is still checked.
 set -euo pipefail
 
 BASE=${1:?usage: check-assisted-by.sh <base-ref> [head-ref]}
@@ -23,6 +32,13 @@ WELL_FORMED='^Assisted-by:[[:space:]]*[^[:space:]]+:[^[:space:]]+[[:space:]]*$'
 if ! MERGE_BASE=$(git merge-base "$BASE" "$HEAD" 2>/dev/null); then
     echo "::error::Could not find a merge base between $BASE and $HEAD"
     exit 2
+fi
+
+if [ "${OWN_COMMITS_ONLY:-}" = "1" ]; then
+    WALK=(--no-merges --first-parent)
+    echo "OWN_COMMITS_ONLY=1: skipping commits that arrived through merges (upstream history)."
+else
+    WALK=(--no-merges)
 fi
 
 failed=0
@@ -60,7 +76,7 @@ while read -r sha; do
         echo "  expected: Assisted-by: AGENT_NAME:MODEL_VERSION (e.g. ClaudeCode:claude-opus-5)"
         echo "  Not a failure: the shape is a fork convention, and the disclosure is present."
     fi
-done < <(git rev-list --no-merges "${MERGE_BASE}..${HEAD}")
+done < <(git rev-list "${WALK[@]}" "${MERGE_BASE}..${HEAD}")
 
 # Say so explicitly. A guard that passes silently cannot be told apart from one
 # that never ran, which is the failure mode worth designing against.
