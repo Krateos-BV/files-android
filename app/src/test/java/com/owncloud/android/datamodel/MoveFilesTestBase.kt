@@ -34,7 +34,7 @@ abstract class MoveFilesTestBase {
 
     companion object {
         const val ACCOUNT_NAME = "user@nextcloud.example.com"
-        val SAVE_PATH: String = (System.getProperty("java.io.tmpdir") ?: "") + "/nextcloud/" + ACCOUNT_NAME
+        val SAVE_PATH: String = (System.getProperty("java.io.tmpdir") ?: "") + "/xeniacloud/" + ACCOUNT_NAME
         const val OLD_PATH = "/documents/report.pdf"
         const val TARGET_PATH = "/archive/report.pdf"
         const val TARGET_PARENT_PATH = "/archive/"

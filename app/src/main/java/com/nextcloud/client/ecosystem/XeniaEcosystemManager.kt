@@ -13,10 +13,10 @@ import android.content.Intent
 import android.util.Log
 import android.view.View
 import com.google.android.material.snackbar.Snackbar
+import com.nextcloud.android.common.core.utils.AccountNameUtils
 import com.nextcloud.android.common.core.utils.ecosystem.AccountReceiverCallback
 import com.nextcloud.android.common.core.utils.ecosystem.EcosystemManager
 import com.owncloud.android.R
-import java.util.regex.Pattern
 
 /**
  * Opens the XeniaCloud companion apps from the drawer's ecosystem tiles and from the
@@ -46,10 +46,8 @@ class XeniaEcosystemManager(private val activity: Activity) {
         private const val EXTRA_KEY_ACCOUNT = "KEY_ACCOUNT"
     }
 
-    private val accountNamePattern = Pattern.compile(EcosystemManager.ACCOUNT_NAME_PATTERN_REGEX)
-
     // Only ever touched by receiveAccount; built lazily so the send path does not
-    // pay for a second copy of the account-name Pattern.
+    // pay for a second library manager.
     private val delegate by lazy { EcosystemManager(activity) }
 
     /**
@@ -69,7 +67,7 @@ class XeniaEcosystemManager(private val activity: Activity) {
             return
         }
 
-        if (!accountNamePattern.matcher(accountName).matches()) {
+        if (!AccountNameUtils.isValid(accountName)) {
             Log.w(TAG, "account name is not in the expected form")
             showSnackbar(R.string.xenia_ecosystem_account_invalid)
             return

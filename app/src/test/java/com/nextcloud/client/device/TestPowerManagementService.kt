@@ -94,7 +94,7 @@ class TestPowerManagementService {
 
         private fun givenBatteryOptimizationIsIgnored(ignored: Boolean) {
             whenever(context.getSystemService(Context.POWER_SERVICE)).thenReturn(platformPowerManager)
-            whenever(context.packageName).thenReturn("com.nextcloud.client")
+            whenever(context.packageName).thenReturn("eu.xeniacloud.files")
             whenever(platformPowerManager.isIgnoringBatteryOptimizations(any())).thenReturn(ignored)
         }
 
