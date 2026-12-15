@@ -16,7 +16,7 @@ import com.owncloud.android.MainApp
 import com.owncloud.android.db.ProviderMeta.ProviderTableMeta
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
@@ -41,9 +41,9 @@ class FileDataStorageManagerMigrateStoredFilesTest {
 
     @Before
     fun setUp() {
-        mockkStatic(MainApp::class)
+        mockkObject(MainApp.Companion)
         every { MainApp.getAppContext() } returns mockk<Context>(relaxed = true)
-        every { MainApp.getAuthority() } returns "eu.xeniacloud.files"
+        every { MainApp.authority } returns "eu.xeniacloud.files"
     }
 
     @After
