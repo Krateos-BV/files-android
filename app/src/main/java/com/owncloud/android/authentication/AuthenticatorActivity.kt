@@ -73,6 +73,7 @@ import com.owncloud.android.authentication.status.AuthenticatorStatusMapper
 import com.owncloud.android.authentication.account.AuthenticatorAccountStore
 import com.owncloud.android.authentication.account.CredentialsVerifier
 import com.owncloud.android.authentication.dialog.LoginDialog
+import com.owncloud.android.authentication.loginflow.DeferredWebLogin
 import com.owncloud.android.authentication.loginflow.LoginBrowserLauncher
 import com.owncloud.android.authentication.loginflow.LoginFlowV2
 import com.owncloud.android.authentication.signup.SignupWebViewLogin
@@ -157,6 +158,7 @@ open class AuthenticatorActivity :
     private val statusMapper by lazy { AuthenticatorStatusMapper(resources) }
     private val accountStore by lazy { AuthenticatorAccountStore(this, AccountManager.get(this), accountManager) }
     private val loginFlow by lazy { LoginFlowV2(clientRepository, lifecycleScope, ::completeLoginFlow) }
+    private val deferredWebLogin = DeferredWebLogin(::anonymouslyPostLoginRequest)
 
     private var authenticatorAction = ACTION_CREATE
     private var account: Account? = null
@@ -192,8 +194,10 @@ open class AuthenticatorActivity :
         viewThemeUtils.platform.colorStatusBar(this, ContextCompat.getColor(this, R.color.primary))
 
         val isDirectLogin = intent.data?.toString()?.let(::isLoginData) == true
-        if (savedInstanceState == null && !isDirectLogin) {
-            onboarding.launchFirstRunIfNeeded(this)
+        val isOnboardingShown = when {
+            savedInstanceState != null -> savedInstanceState.containsKey(KEY_PENDING_WEB_LOGIN_URL)
+            isDirectLogin -> false
+            else -> onboarding.launchFirstRunIfNeeded(this)
         }
 
         onlyAdd = isOnlyAddRequest(intent)
@@ -212,7 +216,7 @@ open class AuthenticatorActivity :
         val webLoginUrl = mdmWebLoginUrl() ?: providerWebLoginUrl() ?: brandedWebLoginUrl()
         if (webLoginUrl != null) {
             inflateWebViewLayout()
-            anonymouslyPostLoginRequest(webLoginUrl)
+            deferredWebLogin.start(webLoginUrl, isOnboardingShown)
         } else {
             initServerUrlLogin(savedInstanceState)
         }
@@ -235,6 +239,7 @@ open class AuthenticatorActivity :
         outState.putString(KEY_SERVER_AUTH_METHOD, serverInfo.mAuthMethod.name)
         outState.putBoolean(KEY_AUTH_IS_FIRST_ATTEMPT_TAG, isFirstAuthAttempt)
         loginFlow.pendingAuthObjectJson?.let { outState.putString(KEY_LOGIN_FLOW_AUTH_OBJECT, it) }
+        deferredWebLogin.pendingUrl?.let { outState.putString(KEY_PENDING_WEB_LOGIN_URL, it) }
 
         credentialsCheckJob?.cancel()
         outState.putBoolean(KEY_CREDENTIALS_CHECK_IN_PROGRESS, credentialsCheckJob != null)
@@ -284,6 +289,14 @@ open class AuthenticatorActivity :
 
         if (intent.getBooleanExtra(EXTRA_USE_PROVIDER_AS_WEBLOGIN, false)) {
             startSignupWebViewLogin()
+        }
+    }
+
+    @Deprecated("Use ActivityResultLauncher")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CODE_FIRST_RUN) {
+            deferredWebLogin.onOnboardingClosed(isFinishing)
         }
     }
 
@@ -1194,6 +1207,7 @@ open class AuthenticatorActivity :
         private const val KEY_WAITING_FOR_OP_ID = "WAITING_FOR_OP_ID"
         private const val KEY_ONLY_ADD = "onlyAdd"
         private const val KEY_LOGIN_FLOW_AUTH_OBJECT = "LOGIN_FLOW_AUTH_OBJECT"
+        private const val KEY_PENDING_WEB_LOGIN_URL = "PENDING_WEB_LOGIN_URL"
         private const val KEY_AUTH_TOKEN_TYPE = "authTokenType"
         private const val SSO_AUTH_TOKEN_TYPE = "SSO"
 
