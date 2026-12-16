@@ -48,10 +48,8 @@ jobs:
                 run: |
                     aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)aapt2"
                     apk="$(ls app/build/outputs/apk/gplay/release/*.apk | head -n 1)"
-                    "$aapt2" dump resources "$apk" | grep -A 3 ' mipmap/ic_launcher$'
-                    echo "--- libraries that ship mipmap/ic_launcher:"
-                    find ~/.gradle/caches -path '*mipmap*/ic_launcher*' -not -path '*/Krateos*' 2>/dev/null | sort || true
-                    icon="$("$aapt2" dump resources "$apk" | grep -A 3 ' mipmap/ic_launcher$' | grep -o 'res/[^ ]*\.xml' | head -n 1)"
+                    "$aapt2" dump resources "$apk" | awk '/ mipmap\/ic_launcher$/{p=1;print;next} /^ *resource /{p=0} p'
+                    icon="$("$aapt2" dump resources "$apk" | awk '/ mipmap\/ic_launcher$/{p=1;next} /^ *resource /{p=0} p' | grep anydpi | grep -o 'res/[^ ]*\.xml' | head -n 1)"
                     "$aapt2" dump xmltree --file "$icon" "$apk"
                     "$aapt2" dump xmltree --file "$icon" "$apk" | grep -q 'E: monochrome'
             -   name: Upload unsigned R8 release APK and mapping
