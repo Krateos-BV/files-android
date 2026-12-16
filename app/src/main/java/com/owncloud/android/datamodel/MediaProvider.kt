@@ -196,7 +196,7 @@ object MediaProvider {
 
         return MediaFolder().apply {
             this.type = type
-            this.folderName = folderName
+            this.folderName = resolveMediaFolderName(folderName, absolutePath)
             this.filePaths = filePaths
             this.absolutePath = absolutePath
             this.numberOfFiles = countFiles()
