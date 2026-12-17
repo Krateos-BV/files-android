@@ -49,7 +49,7 @@
     <string name="proxy_host"></string>
     <integer name="proxy_port">-1</integer>
 
-    <bool name="disable_intro">false</bool>
+    <bool name="disable_intro">true</bool>
     <bool name="disable_multiaccount">false</bool>
     <bool name="disable_more_external_site">false</bool>
     <bool name="disable_sharing">false</bool>
