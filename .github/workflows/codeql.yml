@@ -49,9 +49,16 @@ jobs:
           persist-credentials: false
       - name: Set Swap Space
         if: runner.environment == 'github-hosted'
-        uses: pierotofy/set-swap-space@49819abfb41bd9b44fb781159c033dba90353a7c # v1.0
-        with:
-          swap-size-gb: 10
+        # Adds a swap file next to the runner's own swap (3G) for 10G in total. Replacing
+        # the active swap in place fails with "No space left on device" on runners where
+        # it is the /dev/zram0 device and not a file.
+        run: |
+          sudo fallocate -l 7G /swapfile-codeql
+          sudo chmod 600 /swapfile-codeql
+          sudo mkswap /swapfile-codeql
+          sudo swapon /swapfile-codeql
+          swapon --show
+          df -h /
       - name: Initialize CodeQL
         uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
@@ -64,9 +71,12 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Assemble
+        # --no-build-cache: CodeQL only analyses what is compiled during this step. With a
+        # warm Gradle build cache the compile tasks are restored instead of run, and the
+        # analysis fails with "no-source-code-seen-during-build".
         run: |
           mkdir -p "$HOME/.gradle"
           echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError" > "$HOME/.gradle/gradle.properties"
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon --no-build-cache assembleDebug
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
