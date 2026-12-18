@@ -224,7 +224,7 @@ jobs:
           MAX_BEHIND: '200'
           MAX_PR_AGE_DAYS: '14'
           RELEASE_GRACE_DAYS: '21'
-          MAX_SCHEDULE_GAP_DAYS: '8'
+          MAX_SCHEDULE_GAP_DAYS: '15'
           SCHEDULE_WATCH: Krateos-BV/notes-android Krateos-BV/talk-android Krateos-BV/files-android
         run: |
           reasons=()
@@ -275,9 +275,14 @@ jobs:
             fi
           fi
 
-          # Each fork watches all three, so a schedule GitHub silently stopped in one
-          # repo turns another repo's run red.
+          # Each fork watches all three, so a schedule stopped in one repo turns another
+          # repo's run red. The workflow state shows a disabled schedule at once; the
+          # age of the last run is the backup for one that is active but not firing.
           for repo in $SCHEDULE_WATCH; do
+            state=$(gh api "repos/$repo/actions/workflows/xenia-upstream-sync.yml" --jq '.state') || state=unreadable
+            if [ "$state" != "active" ]; then
+              alarm "$repo upstream sync workflow is not active (state: $state)."
+            fi
             last=$(gh api "repos/$repo/actions/workflows/xenia-upstream-sync.yml/runs?event=schedule&per_page=1" \
               --jq '.workflow_runs[0].created_at // empty')
             if [ -z "$last" ]; then
