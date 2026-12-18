@@ -11,20 +11,35 @@ import org.junit.Test
 
 class MediaFolderNameTest {
 
-    private val absolutePath = "/storage/emulated/0/Pictures"
+    private val storageRootPath = "/storage/emulated/0"
+    private val storageRootName = "Internal storage"
+    private val picturesPath = "$storageRootPath/Pictures"
+
+    private fun resolve(bucketDisplayName: String?, absolutePath: String) =
+        resolveMediaFolderName(bucketDisplayName, absolutePath, storageRootPath, storageRootName)
 
     @Test
     fun `bucket display name is used when present`() {
-        assertEquals("Screenshots", resolveMediaFolderName("Screenshots", absolutePath))
+        assertEquals("Screenshots", resolve("Screenshots", picturesPath))
     }
 
     @Test
     fun `missing bucket display name falls back to the folder name on disk`() {
-        assertEquals("Pictures", resolveMediaFolderName(null, absolutePath))
+        assertEquals("Pictures", resolve(null, picturesPath))
     }
 
     @Test
     fun `blank bucket display name falls back to the folder name on disk`() {
-        assertEquals("Pictures", resolveMediaFolderName(" ", absolutePath))
+        assertEquals("Pictures", resolve(" ", picturesPath))
+    }
+
+    @Test
+    fun `storage root without bucket display name gets the storage root name`() {
+        assertEquals(storageRootName, resolve(null, storageRootPath))
+    }
+
+    @Test
+    fun `storage root path with trailing separator gets the storage root name`() {
+        assertEquals(storageRootName, resolve(null, "$storageRootPath/"))
     }
 }

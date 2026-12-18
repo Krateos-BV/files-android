@@ -9,9 +9,11 @@ package com.owncloud.android.datamodel
 import android.content.ContentResolver
 import android.database.Cursor
 import android.net.Uri
+import android.os.Environment
 import android.provider.MediaStore
 import androidx.appcompat.app.AppCompatActivity
 import com.owncloud.android.MainApp
+import com.owncloud.android.R
 import com.owncloud.android.utils.PermissionUtil
 import java.io.File
 
@@ -196,7 +198,12 @@ object MediaProvider {
 
         return MediaFolder().apply {
             this.type = type
-            this.folderName = resolveMediaFolderName(folderName, absolutePath)
+            this.folderName = resolveMediaFolderName(
+                folderName,
+                absolutePath,
+                Environment.getExternalStorageDirectory().absolutePath,
+                MainApp.getAppContext().getString(R.string.storage_internal_storage)
+            )
             this.filePaths = filePaths
             this.absolutePath = absolutePath
             this.numberOfFiles = countFiles()
