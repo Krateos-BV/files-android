@@ -16,11 +16,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
 import android.util.Log
-import android.widget.Toast
 import androidx.core.net.toUri
 import androidx.webkit.WebViewCompat
 import com.owncloud.android.R
@@ -47,14 +44,6 @@ fun Context.registerBroadcastReceiver(receiver: BroadcastReceiver?, filter: Inte
         registerReceiver(receiver, filter)
     }
 
-fun Context.showToast(message: String) {
-    Handler(Looper.getMainLooper()).post {
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-    }
-}
-
-fun Context.showToast(messageId: Int) = showToast(getString(messageId))
-
 fun Context.getActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.getActivity()
@@ -68,14 +57,18 @@ fun Activity.openMediaPermissions(requestCode: Int) {
     startActivityForResult(intent, requestCode)
 }
 
-fun Activity.openAllFilesAccessSettings(requestCode: Int) {
+fun Context.createAllFilesAccessSettingsIntent(): Intent? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-        return
+        return null
     }
 
-    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+    return Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
         data = "package:$packageName".toUri()
     }
+}
+
+fun Activity.openAllFilesAccessSettings(requestCode: Int) {
+    val intent = createAllFilesAccessSettingsIntent() ?: return
 
     startActivityForResult(intent, requestCode)
 }

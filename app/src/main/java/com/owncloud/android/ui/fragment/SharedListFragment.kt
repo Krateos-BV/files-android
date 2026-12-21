@@ -9,7 +9,6 @@ package com.owncloud.android.ui.fragment
 
 import android.os.Bundle
 import android.os.Handler
-import android.view.View
 import androidx.lifecycle.lifecycleScope
 import com.nextcloud.client.account.User
 import com.nextcloud.client.di.Injectable
@@ -17,7 +16,6 @@ import com.nextcloud.client.logger.Logger
 import com.nextcloud.common.SessionTimeOut
 import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
-import com.nextcloud.utils.share.UnifiedShareSharees
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation
@@ -86,10 +84,11 @@ class SharedListFragment :
             val file = FileStorageUtils.fillOCFile(remoteFile).apply {
                 fileId = partialFile.fileId
                 parentId = partialFile.parentId
+                internalFolderSyncTimestamp = partialFile.internalFolderSyncTimestamp
+                internalFolderSyncResult = partialFile.internalFolderSyncResult
             }
             FileStorageUtils.searchForLocalFileInDefaultPath(file, user.accountName)
-            UnifiedShareSharees.fill(user, listOf(file))
-            val savedFile = requireContainerActivity().storageManager.saveFileWithParent(file, context)
+            val savedFile = requireContainerActivity().storageManager.saveFileWithParent(file, requireContext())
             savedFile
         } else {
             logger.e(SHARED_TAG, "Error fetching file")
@@ -144,9 +143,9 @@ class SharedListFragment :
         }
     }
 
-    override fun onOverflowIconClicked(file: OCFile, view: View?) {
+    override fun onOverflowIconClicked(file: OCFile) {
         fetchFileAndRun(file) { fetched ->
-            super.onOverflowIconClicked(fetched, view)
+            super.onOverflowIconClicked(fetched)
         }
     }
 

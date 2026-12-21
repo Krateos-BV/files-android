@@ -22,7 +22,7 @@ class UploadFileResolver(private val operation: UploadFileOperation) {
         @JvmStatic
         fun obtainNewOCFileToUpload(remotePath: String?, localPath: String?, mimeType: String?): OCFile =
             OCFile(remotePath).apply {
-                setStoragePath(localPath)
+                storagePath = localPath
                 lastSyncDateForProperties = 0
                 lastSyncDateForData = 0
                 if (!localPath.isNullOrEmpty()) {
@@ -31,7 +31,8 @@ class UploadFileResolver(private val operation: UploadFileOperation) {
                     lastSyncDateForData = localFile.lastModified()
                 }
                 setMimeType(
-                    if (mimeType.isNullOrEmpty()) MimeTypeUtil.getBestMimeTypeByFilename(localPath) else mimeType
+                    mimeType.takeUnless { it.isNullOrEmpty() }
+                        ?: MimeTypeUtil.getBestMimeTypeByFilename(localPath.orEmpty())
                 )
             }
     }

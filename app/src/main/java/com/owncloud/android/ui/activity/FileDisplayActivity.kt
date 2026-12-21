@@ -23,15 +23,16 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
-import android.os.Parcelable
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -55,7 +56,7 @@ import com.nextcloud.android.common.core.utils.ecosystem.AccountReceiverCallback
 import com.nextcloud.appReview.InAppReviewHelper
 import com.nextcloud.client.account.User
 import com.nextcloud.client.core.AsyncRunner
-import com.nextcloud.client.database.entity.SyncedFolderEntity
+import com.nextcloud.client.database.entity.AutoUploadFolderEntity
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.di.ViewModelFactory
 import com.nextcloud.client.editimage.EditImageActivity
@@ -63,9 +64,9 @@ import com.nextcloud.client.files.DeepLinkHandler
 import com.nextcloud.client.jobs.download.FileDownloadEventBroadcaster
 import com.nextcloud.client.jobs.download.FileDownloadHelper
 import com.nextcloud.client.jobs.upload.FileUploadEventBroadcaster
+import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.client.player.model.file.toPlaybackCollection
 import com.nextcloud.client.player.ui.audio.AudioPlayerLauncher
-import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.client.utils.IntentUtil
 import com.nextcloud.ui.composeActivity.ComposeProcessTextAlias
 import com.nextcloud.utils.SnackbarUtil
@@ -73,6 +74,7 @@ import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getSerializableArgument
 import com.nextcloud.utils.extensions.isActive
 import com.nextcloud.utils.extensions.lastFragment
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.extensions.navigateToAllFiles
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.nextcloud.utils.view.FastScrollUtils
@@ -82,7 +84,7 @@ import com.owncloud.android.authentication.PassCodeManager
 import com.owncloud.android.databinding.FilesBinding
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.VirtualFolderType
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
@@ -121,9 +123,11 @@ import com.owncloud.android.ui.dialog.StoragePermissionDialogFragment
 import com.owncloud.android.ui.events.SearchEvent
 import com.owncloud.android.ui.events.SyncEventFinished
 import com.owncloud.android.ui.events.TokenPushEvent
+import com.owncloud.android.ui.fragment.EmptyListContent
 import com.owncloud.android.ui.fragment.EmptyListState
 import com.owncloud.android.ui.fragment.FileDetailFragment
 import com.owncloud.android.ui.fragment.FileFragment
+import com.owncloud.android.ui.fragment.FileListScope
 import com.owncloud.android.ui.fragment.GalleryFragment
 import com.owncloud.android.ui.fragment.GalleryFragmentBottomSheetDialog.MediaState
 import com.owncloud.android.ui.fragment.GroupfolderListFragment
@@ -188,9 +192,6 @@ class FileDisplayActivity :
     lateinit var composeProcessTextAlias: ComposeProcessTextAlias
 
     @Inject
-    lateinit var preferences: AppPreferences
-
-    @Inject
     lateinit var inAppReviewHelper: InAppReviewHelper
 
     @Inject
@@ -200,7 +201,7 @@ class FileDisplayActivity :
     lateinit var asyncRunner: AsyncRunner
 
     @Inject
-    lateinit var syncedFolderProvider: SyncedFolderProvider
+    lateinit var syncedFolderProvider: AutoUploadFolderProvider
 
     @Inject
     lateinit var passCodeManager: PassCodeManager
@@ -227,13 +228,15 @@ class FileDisplayActivity :
     private var waitingToPreview: OCFile? = null
     private var waitingToSend: OCFile? = null
 
-    private var syncState: Parcelable = EmptyListState.LOADING
+    private var syncState: EmptyListContent = EmptyListState.LOADING
         set(value) {
             field = value
             listOfFilesFragment?.setEmptyListMessage(value)
         }
 
     private var pendingSyncFolderOperation: Runnable? = null
+
+    private var folderSyncOperation: RefreshFolderOperation? = null
 
     private var drawerMenuItemsToShowHide: List<MenuItem> = emptyList()
     private var searchView: SearchView? = null
@@ -297,7 +300,7 @@ class FileDisplayActivity :
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             requestNotificationPermission(this)
         } else {
-            requestStoragePermissionIfNeeded(this)
+            requestStoragePermissionIfNeeded(this, preferences)
         }
 
         if (savedInstanceState == null) {
@@ -318,11 +321,6 @@ class FileDisplayActivity :
 
         registerReceivers()
 
-        if (SettingsActivity.isBackPressed) {
-            Log_OC.d(TAG, "User returned from settings activity, skipping reset content logic")
-            return
-        }
-
         initCurrentFileAndAccount()
     }
 
@@ -338,11 +336,6 @@ class FileDisplayActivity :
 
         restoreSearchStateIfNeeded()
         highlightCurrentNavigationItem()
-
-        if (SettingsActivity.isBackPressed) {
-            Log_OC.d(TAG, "User returned from settings activity, skipping reset content logic")
-            return
-        }
 
         isFileDisplayActivityResumed = true
 
@@ -407,7 +400,7 @@ class FileDisplayActivity :
 
         dialog.dismiss()
         supportFragmentManager.beginTransaction().remove(fragment).commitNowAllowingStateLoss()
-        requestStoragePermissionIfNeeded(this)
+        requestStoragePermissionIfNeeded(this, preferences)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -432,7 +425,7 @@ class FileDisplayActivity :
 
         savedInstanceState.run {
             waitingToPreview = getParcelableArgument(KEY_WAITING_TO_PREVIEW, OCFile::class.java)
-            syncState = getParcelableArgument(KEY_SYNC_STATE, Parcelable::class.java) ?: EmptyListState.LOADING
+            syncState = getParcelableArgument(KEY_SYNC_STATE, EmptyListContent::class.java) ?: EmptyListState.LOADING
             waitingToSend = getParcelableArgument(KEY_WAITING_TO_SEND, OCFile::class.java)
             searchQuery = getString(KEY_SEARCH_QUERY, "")
             wasSearchOpen = getBoolean(KEY_IS_SEARCH_OPEN, false)
@@ -464,7 +457,7 @@ class FileDisplayActivity :
     private fun resetInvalidStoragePath() {
         val defaultStoragePath = Environment.getExternalStorageDirectory().absolutePath
         val storagePath = preferences.getStoragePath(defaultStoragePath)
-        if (preferences.isStoragePathValid() || File(storagePath).exists()) return
+        if (preferences.isStoragePathValid || File(storagePath).exists()) return
 
         preferences.setStoragePath(defaultStoragePath)
         preferences.setStoragePathValid()
@@ -530,6 +523,7 @@ class FileDisplayActivity :
             arguments = Bundle().apply {
                 searchEvent?.let { putParcelable(OCFileListFragment.SEARCH_EVENT, it) }
                 putBoolean(OCFileListFragment.ARG_ALLOW_CONTEXTUAL_ACTIONS, true)
+                putParcelable(OCFileListFragment.KEY_FILE_LIST_SCOPE, intent.fileListScope)
             }
         }
 
@@ -548,12 +542,7 @@ class FileDisplayActivity :
             return
         }
 
-        val currentStorageManager: FileDataStorageManager = storageManager ?: run {
-            Log_OC.w(TAG, "storage manager is null, cannot init file")
-            return
-        }
-
-        val initialFile = resolveInitialFile(currentStorageManager) ?: run {
+        val initialFile = resolveInitialFile() ?: run {
             Log_OC.e(TAG, "Could not retrieve root folder – cannot continue")
             return
         }
@@ -586,7 +575,7 @@ class FileDisplayActivity :
         checkForNewDevVersionNecessary(applicationContext)
     }
 
-    private fun resolveInitialFile(storageManager: FileDataStorageManager): OCFile? =
+    private fun resolveInitialFile(): OCFile? =
         file?.let { findStoredFile(it, storageManager) } ?: storageManager.getFileByPath(OCFile.ROOT_PATH)
 
     private fun findStoredFile(file: OCFile, storageManager: FileDataStorageManager): OCFile? {
@@ -610,7 +599,7 @@ class FileDisplayActivity :
         val listOfFiles = listOfFilesFragment
         if (listOfFiles != null && searchQuery.isEmpty()) {
             if (!listFragmentJustCreated) {
-                listOfFiles.listDirectory(getCurrentDir(), file, MainApp.isOnlyOnDevice)
+                listOfFiles.listDirectory(getCurrentDir(), file)
             }
             listFragmentJustCreated = true
         } else {
@@ -641,14 +630,14 @@ class FileDisplayActivity :
 
             !fragment.isSearchFragment && startFile == null -> {
                 if (!listFragmentJustCreated) {
-                    fragment.listDirectory(MainApp.isOnlyOnDevice)
+                    fragment.listDirectory()
                 }
                 fragment.registerFabListener()
                 updateActionBarTitleAndHomeButton(getCurrentDir())
             }
 
             else -> {
-                fragment.listDirectory(startFile, false)
+                fragment.listDirectory(startFile)
                 updateActionBarTitleAndHomeButton(getCurrentDir() ?: startFile)
             }
         }
@@ -658,7 +647,7 @@ class FileDisplayActivity :
     // region Permissions
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         when (requestCode) {
-            PermissionUtil.PERMISSIONS_POST_NOTIFICATIONS -> requestStoragePermissionIfNeeded(this)
+            PermissionUtil.PERMISSIONS_POST_NOTIFICATIONS -> requestStoragePermissionIfNeeded(this, preferences)
 
             PermissionUtil.PERMISSIONS_EXTERNAL_STORAGE -> if (grantResults.isPermissionGranted()) {
                 EventBus.getDefault().post(TokenPushEvent())
@@ -710,7 +699,7 @@ class FileDisplayActivity :
 
             Intent.ACTION_SEARCH == action -> handleSearchIntent(intent)
 
-            ALL_FILES == action -> switchToAllFiles()
+            ALL_FILES == action -> switchToAllFiles(intent.fileListScope)
 
             LIST_GROUPFOLDERS == action -> {
                 Log_OC.d(this, "Switch to list groupfolders fragment")
@@ -725,14 +714,16 @@ class FileDisplayActivity :
             }
 
             ON_DEVICE == action -> {
-                showOrRefreshFileList()
-                listOfFilesFragment?.currentSearchType = SearchType.ON_DEVICE
+                showOrRefreshFileList(FileListScope.ON_DEVICE)
                 updateActionBarTitleAndHomeButton(null)
             }
         }
     }
 
-    private fun switchToAllFiles() {
+    private val Intent.fileListScope: FileListScope
+        get() = getParcelableArgument(EXTRA_FILE_LIST_SCOPE, FileListScope::class.java) ?: FileListScope.ALL
+
+    private fun switchToAllFiles(scope: FileListScope) {
         Log_OC.d(this, "Switch to oc file fragment")
 
         // Only an exact OCFileListFragment is kept: re-creating it shows an empty screen, while its subclasses
@@ -747,6 +738,7 @@ class FileDisplayActivity :
             listFragmentJustCreated = true
         }
 
+        listOfFilesFragment?.scope = scope
         browseToRoot()
     }
 
@@ -891,7 +883,7 @@ class FileDisplayActivity :
             return
         }
 
-        val fileStorageManager = storageManager ?: FileDataStorageManager(user, contentResolver)
+        val fileStorageManager = storageManager
         val weakContext = WeakReference<Context>(this)
         val task = FetchRemoteFileTask(user, fileId, fileStorageManager, lifecycleScope, capability, weakContext)
         task.run(showFile = { (fetchedFile, message) ->
@@ -903,7 +895,7 @@ class FileDisplayActivity :
     private fun openFileByPath(user: User, filePath: String) {
         setUser(user)
 
-        val fileStorageManager = storageManager ?: FileDataStorageManager(user, contentResolver)
+        val fileStorageManager = storageManager
         lifecycleScope.launch {
             val client = clientRepository.getOwncloudClient() ?: run {
                 onFileRequestError(null)
@@ -944,7 +936,7 @@ class FileDisplayActivity :
 
             if (message.isNullOrEmpty()) {
                 val current = getCurrentDir()
-                fragment.listDirectory(current, file, MainApp.isOnlyOnDevice)
+                fragment.listDirectory(current, file)
                 file = current
                 updateActionBarTitleAndHomeButton(null)
             } else {
@@ -973,12 +965,11 @@ class FileDisplayActivity :
      * Determines which navigation drawer item should be selected.
      *
      * Resolution order:
-     * 1) Global app state (static flags in MainApp nav_personal and nav_on_device)
-     * 2) Currently visible fragment (and its active child)
-     * 3) Fallback to All Files
+     * 1) Currently visible fragment (and its active child)
+     * 2) Fallback to All Files
      */
     override val menuItemId: Int
-        get() = MainApp.menuItemId ?: listOfFilesFragment?.menuItemId ?: R.id.nav_all_files
+        get() = listOfFilesFragment?.menuItemId ?: R.id.nav_all_files
 
     override var file: OCFile?
         get() = super.file
@@ -1047,16 +1038,11 @@ class FileDisplayActivity :
         dismissLoadingDialog()
         withOCFileListFragment { fragment ->
             browseUp(fragment)
-            file?.let { fragment.onOverflowIconClicked(it, null) }
+            file?.let { fragment.onOverflowIconClicked(it) }
         }
     }
 
-    override fun showFiles(onDeviceOnly: Boolean, personalFiles: Boolean) {
-        super.showFiles(onDeviceOnly, personalFiles)
-        showOrRefreshFileList()
-    }
-
-    private fun showOrRefreshFileList() {
+    private fun showOrRefreshFileList(scope: FileListScope) {
         val fileList = listOfFilesFragment
         if (fileList != null &&
             fileList !is GalleryFragment &&
@@ -1065,9 +1051,14 @@ class FileDisplayActivity :
             !isAlbumsFragment &&
             !isAlbumItemsFragment
         ) {
+            fileList.scope = scope
             fileList.refreshDirectory()
         } else {
-            replaceLeftFragment(OCFileListFragment())
+            val newFileList = OCFileListFragment().apply {
+                arguments = Bundle().apply { putParcelable(OCFileListFragment.KEY_FILE_LIST_SCOPE, scope) }
+            }
+            replaceLeftFragment(newFileList)
+            supportFragmentManager.executePendingTransactions()
         }
     }
 
@@ -1076,7 +1067,7 @@ class FileDisplayActivity :
             val root = storageManager.getFileByPath(OCFile.ROOT_PATH)
             it.resetSearchAttributes()
             file = root
-            it.listDirectory(root, MainApp.isOnlyOnDevice)
+            it.listDirectory(root)
         }
 
         binding.fabMain.setImageResource(R.drawable.ic_plus)
@@ -1128,11 +1119,11 @@ class FileDisplayActivity :
 
     fun refreshCurrentDirectory() {
         val currentDir = getCurrentDir()?.let { storageManager.getFileByDecryptedRemotePath(it.remotePath) }
-        topFileListFragment?.listDirectory(currentDir, MainApp.isOnlyOnDevice)
+        topFileListFragment?.listDirectory(currentDir)
     }
 
     fun updateListOfFilesFragment() {
-        listOfFilesFragment?.listDirectory(MainApp.isOnlyOnDevice)
+        listOfFilesFragment?.listDirectory()
     }
 
     fun resetSearchView() {
@@ -1207,10 +1198,8 @@ class FileDisplayActivity :
         searchMenuItem.isVisible = false
         searchText.setOnClickListener {
             showSearchView()
-            searchView?.postDelayed({
-                searchView?.isIconified = false
-                searchView?.requestFocusFromTouch()
-            }, SEARCH_VIEW_FOCUS_DELAY)
+            searchView?.onActionViewExpanded()
+            searchView?.postDelayed({ searchView?.requestFocusFromTouch() }, SEARCH_VIEW_FOCUS_DELAY)
         }
 
         drawerMenuItemsToShowHide = listOf(searchMenuItem)
@@ -1270,6 +1259,10 @@ class FileDisplayActivity :
     private fun setupSearchView(view: SearchView) {
         viewThemeUtils.androidx.themeToolbarSearchView(view)
 
+        // when search expanded makes transparent of the background
+        view.findViewById<View>(androidx.appcompat.R.id.search_plate)?.backgroundTintList =
+            ColorStateList.valueOf(Color.TRANSPARENT)
+
         if (searchQuery.isNotEmpty()) {
             view.post { restoreSearchQuery() }
         }
@@ -1286,7 +1279,7 @@ class FileDisplayActivity :
 
     private fun restoreSearchQuery() {
         searchView?.run {
-            isIconified = false
+            onActionViewExpanded()
             setQuery(searchQuery, true)
             clearFocus()
         }
@@ -1479,6 +1472,9 @@ class FileDisplayActivity :
 
     private fun isCurrentAccount(accountName: String?): Boolean = accountName != null && accountName == account?.name
 
+    private fun isCurrentDir(remotePath: String?): Boolean =
+        remotePath != null && remotePath == getCurrentDir()?.remotePath
+
     private fun isInCurrentDir(remotePath: String?): Boolean {
         val currentDirRemotePath = getCurrentDir()?.remotePath ?: return false
         return remotePath?.startsWith(currentDirRemotePath) == true
@@ -1505,7 +1501,10 @@ class FileDisplayActivity :
 
         if (searchQuery.isNotEmpty() || user.isEmpty) return
 
-        val syncFolder = Runnable { executeSyncFolderOperation(folder, ignoreETag, syncChangedDownloadedFiles) }
+        val syncFolder = Runnable {
+            syncState = EmptyListState.LOADING
+            executeSyncFolderOperation(folder, ignoreETag, syncChangedDownloadedFiles)
+        }
 
         // The refresh must not run while another window floats over the activity, e.g. a dialog that is being
         // dismissed or a rotation. Rather than waiting a fixed delay run right away when it already has focus
@@ -1518,13 +1517,27 @@ class FileDisplayActivity :
         }
     }
 
+    fun isSyncingFolder(folder: OCFile): Boolean = folderSyncOperation?.folderPath == folder.remotePath
+
+    fun refreshFolderSilently(folder: OCFile) {
+        if (searchQuery.isNotEmpty() || !hasWindowFocus()) return
+
+        executeSyncFolderOperation(folder, ignoreETag = true, syncChangedDownloadedFiles = false)
+    }
+
     private fun executeSyncFolderOperation(folder: OCFile?, ignoreETag: Boolean, syncChangedDownloadedFiles: Boolean) {
         val folder = folder ?: return
         val currentUser = user.orElse(null) ?: return
 
-        syncState = EmptyListState.LOADING
+        if (folder.isEncrypted && FileUploadWorker.isUnlockingFolder(folder)) {
+            Log_OC.d(TAG, "upload is unlocking encrypted folder ${folder.remotePath}, refresh skipped")
+            onSyncFinished()
+            return
+        }
 
-        RefreshFolderOperation(
+        folderSyncOperation?.cancel()
+
+        val operation = RefreshFolderOperation(
             folder,
             System.currentTimeMillis(),
             false,
@@ -1533,15 +1546,25 @@ class FileDisplayActivity :
             currentUser,
             applicationContext,
             syncChangedDownloadedFiles
-        ).execute(
+        )
+        folderSyncOperation = operation
+        operation.execute(
             account,
             this,
-            { _, _ -> onSyncFinished() },
+            { finishedOperation, result -> onFolderSyncOperationFinished(finishedOperation, result) },
             handler,
             null
         )
 
         fetchRecommendedFilesIfNeeded(ignoreETag, folder)
+    }
+
+    private fun onFolderSyncOperationFinished(operation: RemoteOperation<*>, result: RemoteOperationResult<*>) {
+        if (operation !== folderSyncOperation) return
+
+        folderSyncOperation = null
+        folderRefreshScheduler.onFolderSyncFinished(result)
+        onSyncFinished()
     }
 
     private fun syncCurrentFolder(ignoreETag: Boolean, ignoreFocus: Boolean) {
@@ -1566,15 +1589,15 @@ class FileDisplayActivity :
 
     @SuppressLint("VisibleForTests")
     private fun onSyncBroadcastReceived(intent: Intent) {
+        val isSameAccount = isCurrentAccount(intent.getStringExtra(FileSyncAdapter.EXTRA_ACCOUNT_NAME))
+        val syncFolderRemotePath = intent.getStringExtra(FileSyncAdapter.EXTRA_FOLDER_PATH)
+
         try {
             val event = intent.action
             Log_OC.d(TAG, "Received broadcast $event")
 
-            val accountName = intent.getStringExtra(FileSyncAdapter.EXTRA_ACCOUNT_NAME)
-            val syncFolderRemotePath = intent.getStringExtra(FileSyncAdapter.EXTRA_FOLDER_PATH)
             val syncResultId = intent.getStringExtra(FileSyncAdapter.EXTRA_RESULT)
             val syncResult = DataHolderUtil.getInstance().retrieve(syncResultId)
-            val isSameAccount = isCurrentAccount(accountName) && storageManager != null
             val fileList = listOfFilesFragment
 
             if (isSameAccount) {
@@ -1589,7 +1612,9 @@ class FileDisplayActivity :
         } catch (_: RuntimeException) {
             deleteSyncResultSafely(intent)
         } finally {
-            onSyncFinished()
+            if (isSameAccount && isCurrentDir(syncFolderRemotePath)) {
+                onSyncFinished()
+            }
         }
     }
 
@@ -1649,7 +1674,7 @@ class FileDisplayActivity :
         val parent = fileList.parentFolderFinder
             .getParentOnFirstParentRemoved(removedFolderRemotePath, storageManager) ?: return
 
-        fileList.listDirectory(parent, MainApp.isOnlyOnDevice)
+        fileList.listDirectory(parent)
         updateActionBarTitleAndHomeButton(parent)
         file = parent
     }
@@ -1657,7 +1682,7 @@ class FileDisplayActivity :
     private fun listDirectoryIfSynced(fileList: OCFileListFragment, currentDir: OCFile, syncedRemotePath: String?) {
         if (currentDir.remotePath != syncedRemotePath) return
 
-        fileList.listDirectory(currentDir, MainApp.isOnlyOnDevice)
+        fileList.listDirectory(currentDir)
     }
 
     private fun updateScrollingAfterSync(fileList: OCFileListFragment) {
@@ -1701,7 +1726,7 @@ class FileDisplayActivity :
         if (syncState != EmptyListState.LOADING) return
 
         syncState = when {
-            MainApp.isOnlyOnDevice -> EmptyListState.ONLY_ON_DEVICE
+            listOfFilesFragment?.scope == FileListScope.ON_DEVICE -> EmptyListState.ONLY_ON_DEVICE
 
             listOfFilesFragment?.searchEvent?.searchType == SearchRemoteOperation.SearchType.FAVORITE_SEARCH ->
                 SearchType.FAVORITE_SEARCH
@@ -1860,7 +1885,7 @@ class FileDisplayActivity :
         }
 
         waitingToSend?.let { previousFile ->
-            val refreshedFile = storageManager.getFileByRemoteId(previousFile.remoteId)
+            val refreshedFile = previousFile.remoteId?.let(storageManager::getFileByRemoteId)
             waitingToSend = refreshedFile
             if (refreshedFile?.isDown == true && OCFileListFragment.DOWNLOAD_SEND == downloadBehaviour) {
                 val packageName = intent.getStringExtra(FileDownloadEventBroadcaster.EXTRA_PACKAGE_NAME) ?: return
@@ -1870,7 +1895,7 @@ class FileDisplayActivity :
         }
 
         waitingToPreview?.let { previousFile ->
-            val refreshedFile = storageManager.getFileByRemoteId(previousFile.remoteId)
+            val refreshedFile = previousFile.remoteId?.let(storageManager::getFileByRemoteId)
             waitingToPreview = refreshedFile
             if (refreshedFile?.isDown == true && EditImageActivity.OPEN_IMAGE_EDITOR == downloadBehaviour) {
                 startImageEditor(refreshedFile)
@@ -1930,7 +1955,7 @@ class FileDisplayActivity :
         val fileToPreview = waitingToPreview ?: return false
 
         return when {
-            MimeTypeUtil.isVideo(fileToPreview) -> {
+            MimeTypeUtil.isVideo(fileToPreview.mimeType) -> {
                 startImagePreview(fileToPreview, true)
                 true
             }
@@ -1950,7 +1975,7 @@ class FileDisplayActivity :
                 true
             }
 
-            MimeTypeUtil.isPDF(fileToPreview) -> {
+            fileToPreview.matchesMimeType(MimeTypeUtil::isPDF) -> {
                 startPdfPreview(fileToPreview)
                 true
             }
@@ -1964,7 +1989,6 @@ class FileDisplayActivity :
 
     private fun requestDownloadOfWaitingPreview() {
         val previousFile = waitingToPreview ?: return
-        if (storageManager == null) return
 
         val refreshedFile = storageManager.getFileById(previousFile.fileId)
         waitingToPreview = refreshedFile
@@ -2144,7 +2168,8 @@ class FileDisplayActivity :
 
     private fun updateFileListAfterRemoval(fragment: OCFileListFragment, removedFile: OCFile, onlyLocalCopy: Boolean) {
         val adapter = fragment.adapter ?: return
-        if (onlyLocalCopy) {
+        val isOnlyOnDevice = listOfFilesFragment?.scope == FileListScope.ON_DEVICE
+        if (onlyLocalCopy && !isOnlyOnDevice) {
             adapter.notifyItemChanged(removedFile)
             return
         }
@@ -2157,7 +2182,7 @@ class FileDisplayActivity :
     }
 
     override fun onAutoUploadFolderRemoved(
-        entities: List<SyncedFolderEntity>,
+        entities: List<AutoUploadFolderEntity>,
         filesToRemove: List<OCFile>,
         onlyLocalCopy: Boolean
     ) {
@@ -2167,7 +2192,7 @@ class FileDisplayActivity :
     }
 
     private fun removeAutoUploadFolders(
-        entities: List<SyncedFolderEntity>,
+        entities: List<AutoUploadFolderEntity>,
         filesToRemove: List<OCFile>,
         onlyLocalCopy: Boolean
     ) {
@@ -2179,8 +2204,8 @@ class FileDisplayActivity :
 
             connectivityService.isNetworkAndServerAvailable { isAvailable ->
                 when {
-                    isAvailable -> fileOperationsHelper?.removeFiles(filesToRemove, onlyLocalCopy, true)
-                    onlyLocalCopy -> fileOperationsHelper?.removeFiles(filesToRemove, true, true)
+                    isAvailable -> fileOperationsHelper.removeFiles(filesToRemove, onlyLocalCopy, true)
+                    onlyLocalCopy -> fileOperationsHelper.removeFiles(filesToRemove, true, true)
                     else -> filesToRemove.forEach { fileDataStorageManager.addRemoveFileOfflineOperation(it) }
                 }
                 onFilesRemoved()
@@ -2353,10 +2378,10 @@ class FileDisplayActivity :
     // endregion
 
     // region Previews
-    fun canPreviewInAudioPlayer(file: OCFile): Boolean = MimeTypeUtil.isAudio(file)
+    fun canPreviewInAudioPlayer(file: OCFile): Boolean = MimeTypeUtil.isAudio(file.mimeType)
 
     fun canPreviewInMediaPager(file: OCFile): Boolean =
-        PreviewMediaFragment.canBePreviewed(file) || MimeTypeUtil.isVideo(file)
+        PreviewMediaFragment.canBePreviewed(file) || MimeTypeUtil.isVideo(file.mimeType)
 
     /**
      * Downloaded and non-downloaded images are handled later in
@@ -2394,9 +2419,9 @@ class FileDisplayActivity :
         }
 
         when {
-            MimeTypeUtil.isVCard(file) -> startContactListFragment(file)
+            file.matchesMimeType(MimeTypeUtil::isVCard) -> startContactListFragment(file)
 
-            MimeTypeUtil.isPDF(file) -> startPdfPreview(file)
+            file.matchesMimeType(MimeTypeUtil::isPDF) -> startPdfPreview(file)
 
             PreviewTextFileFragment.canBePreviewed(file) -> {
                 setFabVisible?.onComplete(false)
@@ -2449,6 +2474,7 @@ class FileDisplayActivity :
             putExtra(EXTRA_USER, currentUser)
             type?.let { putExtra(PreviewMediaActivity.EXTRA_VIRTUAL_TYPE, it) }
             mediaState?.let { putExtra(PreviewMediaActivity.EXTRA_MEDIA_STATE, it) }
+            putExtra(PreviewMediaActivity.EXTRA_ONLY_ON_DEVICE, listOfFilesFragment?.scope == FileListScope.ON_DEVICE)
         }
     }
 
@@ -2471,10 +2497,13 @@ class FileDisplayActivity :
     }
 
     private fun startAudioPlayer(file: OCFile) {
-        val collection = listOfFilesFragment
-            ?.takeIf { it.isSearchFragment }
-            ?.currentSearchType
-            .toPlaybackCollection()
+        val fileList = listOfFilesFragment
+        val collection = if (fileList?.isSearchFragment == true) {
+            fileList.currentSearchType.toPlaybackCollection()
+        } else {
+            fileList?.scope.toPlaybackCollection()
+        }
+
         audioPlayerLauncher.launch(this, file, collection)
     }
 
@@ -2591,10 +2620,10 @@ class FileDisplayActivity :
 
     @Subscribe(threadMode = ThreadMode.BACKGROUND)
     fun onMessageEvent(event: TokenPushEvent) {
-        if (preferences.isKeysReInitEnabled()) {
-            PushUtils.pushRegistrationToServer(userAccountManager, preferences.getPushToken())
+        if (preferences.isKeysReInitEnabled) {
+            PushUtils.pushRegistrationToServer(userAccountManager, preferences.pushToken, preferences)
         } else {
-            PushUtils.reinitKeys(userAccountManager)
+            PushUtils.reinitKeys(userAccountManager, preferences)
         }
     }
     // endregion
@@ -2607,6 +2636,7 @@ class FileDisplayActivity :
         const val SINGLE_USER_SIZE = 1
         const val OPEN_FILE = "NC_OPEN_FILE"
         const val ON_DEVICE = "ON_DEVICE"
+        const val EXTRA_FILE_LIST_SCOPE = "FILE_LIST_SCOPE"
 
         const val TAG_PUBLIC_LINK = "PUBLIC_LINK"
         const val FTAG_CHOOSER_DIALOG = "CHOOSER_DIALOG"

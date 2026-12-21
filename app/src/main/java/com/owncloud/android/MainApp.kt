@@ -38,17 +38,15 @@ import com.nextcloud.client.network.NetworkChangeListener
 import com.nextcloud.client.notifications.AppNotificationChannels
 import com.nextcloud.client.onboarding.OnboardingService
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.client.systembars.SystemBarBackgroundCallbacks
 import com.nextcloud.ui.composeActivity.ComposeProcessTextAlias
 import com.nextcloud.utils.extensions.registerBroadcastReceiver
-import com.nextcloud.utils.extensions.showToast
 import com.nextcloud.utils.mdm.MDMConfig
 import com.owncloud.android.authentication.GlobalPassCodeProtectionCallbacks
 import com.owncloud.android.authentication.PassCodeManager
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ReceiverFlag
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.datastorage.StoragePathFixer
@@ -58,20 +56,16 @@ import com.owncloud.android.lib.resources.status.NextcloudVersion
 import com.owncloud.android.lib.resources.status.OwnCloudVersion
 import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
 import com.owncloud.android.ui.activity.ContactsPreferenceActivity
+import com.owncloud.android.utils.ConscryptInstaller
 import com.owncloud.android.utils.FilesSyncHelper
 import com.owncloud.android.utils.ReceiversHelper
-import com.owncloud.android.utils.SecurityUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import dagger.android.AndroidInjector
 import dagger.android.DispatchingAndroidInjector
 import dagger.android.HasAndroidInjector
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
-import org.conscrypt.Conscrypt
-import java.security.NoSuchAlgorithmException
-import java.security.Security
 import javax.inject.Inject
 import javax.inject.Provider
-import javax.net.ssl.SSLContext
 
 open class MainApp :
     Application(),
@@ -97,7 +91,7 @@ open class MainApp :
     lateinit var connectivityService: ConnectivityService
 
     @Inject
-    lateinit var syncedFolderProvider: SyncedFolderProvider
+    lateinit var syncedFolderProvider: AutoUploadFolderProvider
 
     @Inject
     lateinit var powerManagementService: PowerManagementService
@@ -186,12 +180,11 @@ open class MainApp :
         super.onCreate()
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(lifecycleEventObserver)
-        insertConscrypt()
+        ConscryptInstaller.insertConscrypt()
         registerActivityLifecycleCallbacks(ActivityInjector())
         registerActivityLifecycleCallbacks(SystemBarBackgroundCallbacks(viewThemeUtilsProvider))
         inAppReviewHelper.resetAndIncrementAppRestartCounter()
         startMigrations()
-        SecurityUtils()
         StoragePathFixer(preferences).fixIfNeeded()
         cancelDownloadJobsIfRequested()
         storagePath = preferences.getStoragePath(applicationContext.filesDir.absolutePath)
@@ -220,7 +213,7 @@ open class MainApp :
     private fun initSyncOperations() {
         autoUploadEntriesMigration.migrate()
 
-        if (!preferences.isAutoUploadInitialized()) {
+        if (!preferences.isAutoUploadInitialized) {
             preferences.setAutoUploadInit(true)
         }
 
@@ -315,20 +308,6 @@ open class MainApp :
         }
     }
 
-    private fun insertConscrypt() {
-        Security.insertProviderAt(Conscrypt.newProvider(), HIGHEST_SECURITY_PROVIDER_POSITION)
-
-        try {
-            val version = Conscrypt.version()
-            Log_OC.i(TAG, "Using Conscrypt/${version.major()}$DOT${version.minor()}$DOT${version.patch()} for TLS")
-            val engine = SSLContext.getDefault().createSSLEngine()
-            Log_OC.i(TAG, "Enabled protocols: ${engine.enabledProtocols.contentToString()} }")
-            Log_OC.i(TAG, "Enabled ciphers: ${engine.enabledCipherSuites.contentToString()} }")
-        } catch (e: NoSuchAlgorithmException) {
-            Log_OC.e(TAG, e.message)
-        }
-    }
-
     private fun enableStrictMode() {
         if (!BuildConfig.DEBUG || !BuildConfig.RUNTIME_PERF_ANALYSIS) {
             return
@@ -385,8 +364,8 @@ open class MainApp :
         backgroundJobManager.schedulePeriodicAutoUpload()
         backgroundJobManager.schedulePeriodicHealthStatus()
 
-        if (preferences.isTwoWaySyncEnabled()) {
-            backgroundJobManager.scheduleInternal2WaySync(preferences.getTwoWaySyncInterval())
+        if (preferences.isTwoWaySyncEnabled) {
+            backgroundJobManager.scheduleInternal2WaySync(preferences.twoWaySyncInterval)
         }
 
         backgroundJobManager.startPeriodicallyOfflineOperation()
@@ -403,7 +382,6 @@ open class MainApp :
     override fun onTerminate() {
         super.onTerminate()
         connectivityService.removeListener(this)
-        AppPreferencesImpl.shutdown()
     }
 
     companion object {
@@ -419,20 +397,11 @@ open class MainApp :
         private const val DEBUG_TAG = "Debug"
         private const val CRASH_REPORTING_PROCESS_SUFFIX = ":crash"
         private const val UNDEFINED_PROXY_PORT = -1
-        private const val HIGHEST_SECURITY_PROVIDER_POSITION = 1
         private const val NO_PACKAGE_INFO_FLAGS = 0
 
         private lateinit var appContext: Context
         private var storagePath: String? = null
         private var appComponent: AppComponent? = null
-
-        @JvmStatic
-        var isOnlyOnDevice: Boolean = false
-            private set
-
-        @JvmStatic
-        var isOnlyPersonFiles: Boolean = false
-            private set
 
         private fun initGlobalContext(context: Context) {
             appContext = context
@@ -498,31 +467,8 @@ open class MainApp :
             get() = string(R.string.data_folder)
 
         @JvmStatic
-        fun showOnlyFilesOnDevice(state: Boolean) {
-            isOnlyOnDevice = state
-        }
-
-        @JvmStatic
-        fun showOnlyPersonalFiles(state: Boolean) {
-            isOnlyPersonFiles = state
-        }
-
-        @JvmStatic
-        val menuItemId: Int?
-            get() = when {
-                isOnlyPersonFiles -> R.id.nav_personal_files
-                isOnlyOnDevice -> R.id.nav_on_device
-                else -> null
-            }
-
-        @JvmStatic
         val userAgent: String
             get() = buildUserAgent(R.string.nextcloud_user_agent)
-
-        @JvmStatic
-        fun showMessage(@StringRes messageId: Int) {
-            getAppContext().showToast(messageId)
-        }
 
         private fun buildUserAgent(@StringRes agentFormat: Int): String {
             val appString = string(agentFormat)

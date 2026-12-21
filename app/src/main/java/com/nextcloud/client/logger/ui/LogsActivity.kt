@@ -6,6 +6,9 @@
  */
 package com.nextcloud.client.logger.ui
 
+import android.app.DownloadManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -15,6 +18,8 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.nextcloud.client.di.ViewModelFactory
+import com.nextcloud.utils.SnackbarUtil
+import com.nextcloud.utils.extensions.collectWhenStarted
 import com.owncloud.android.R
 import com.owncloud.android.databinding.LogsActivityBinding
 import com.owncloud.android.ui.activity.ToolbarActivity
@@ -59,6 +64,8 @@ class LogsActivity : ToolbarActivity() {
             binding.logsContent.isInvisible = isLoading == true
         }
         vm.status.observe(this) { binding.logsStatus.text = it }
+        collectWhenStarted(vm.logsExported) { showLogsExportedSnackbar() }
+        collectWhenStarted(vm.noMailApp) { SnackbarUtil.show(binding.root, R.string.log_send_no_mail_app) }
         vm.load()
 
         showActionBar(ActionBarStyle.Plain)
@@ -90,5 +97,19 @@ class LogsActivity : ToolbarActivity() {
             else -> retval = super.onOptionsItemSelected(item)
         }
         return retval
+    }
+
+    private fun showLogsExportedSnackbar() {
+        SnackbarUtil.showViaAction(binding.root, R.string.logs_exported, R.string.logs_open_in_files, viewThemeUtils) {
+            openDownloadsFolder()
+        }
+    }
+
+    private fun openDownloadsFolder() {
+        try {
+            startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+        } catch (_: ActivityNotFoundException) {
+            SnackbarUtil.show(this, R.string.logs_no_files_app)
+        }
     }
 }

@@ -58,6 +58,7 @@ import com.nextcloud.utils.extensions.clickWithDebounce
 import com.nextcloud.utils.extensions.getBigThumbnailKey
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getSmallThumbnail
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.extensions.typedActivity
 import com.nextcloud.utils.thumbnail.job.ResizedImageGenerationJob
 import com.nextcloud.utils.view.ScreenMetrics
@@ -452,7 +453,14 @@ class PreviewMediaFragment :
         private var mErrorMessageId = 0
         private val paramsLength = 1
 
-        @Suppress("TooGenericExceptionCaught", "MagicNumber", "ReturnCount", "LongMethod", "NestedBlockDepth")
+        @Suppress(
+            "TooGenericExceptionCaught",
+            "MagicNumber",
+            "ReturnCount",
+            "LongMethod",
+            "NestedBlockDepth",
+            "CyclomaticComplexMethod"
+        )
         @Deprecated("Deprecated in Java")
         override fun doInBackground(vararg params: OCFile?): LoadImage? {
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE)
@@ -464,7 +472,7 @@ class PreviewMediaFragment :
             var bitmapResult: Bitmap? = null
             var drawableResult: Drawable? = null
             val ocFile = params[0] ?: return null
-            val storagePath = ocFile.storagePath
+            val storagePath = ocFile.storagePath ?: return null
             try {
                 val maxDownScale = 3 // could be a parameter passed to doInBackground(...)
                 val screenSize = ScreenMetrics.size(activity)
@@ -616,7 +624,7 @@ class PreviewMediaFragment :
                 result.drawable
             } else if (MIME_TYPE_GIF.equals(result.ocFile.mimeType, ignoreCase = true)) {
                 try {
-                    GifDrawable(result.ocFile.storagePath)
+                    result.ocFile.storagePath?.let { GifDrawable(it) } ?: result.drawable
                 } catch (exception: IOException) {
                     result.drawable
                 }
@@ -685,11 +693,11 @@ class PreviewMediaFragment :
     fun handleUnsupportedImage() {
         try {
             (activity as? PreviewMediaActivity)?.requestForDownload(file) ?: context?.let {
-                Snackbar.make(
+                SnackbarUtil.create(
                     binding.emptyListView,
-                    resources.getString(R.string.could_not_download_image),
+                    R.string.could_not_download_image,
                     Snackbar.LENGTH_INDEFINITE
-                ).show()
+                )?.show()
             }
         } catch (e: IllegalArgumentException) {
             Log_OC.d(TAG, e.message)
@@ -698,7 +706,7 @@ class PreviewMediaFragment :
 
     fun setNoConnectionErrorMessage() {
         try {
-            Snackbar.make(binding.emptyListView, R.string.auth_no_net_conn_title, Snackbar.LENGTH_LONG).show()
+            SnackbarUtil.show(binding.emptyListView, R.string.auth_no_net_conn_title)
         } catch (e: IllegalArgumentException) {
             Log_OC.d(TAG, e.message)
         }
@@ -812,7 +820,7 @@ class PreviewMediaFragment :
          * @return 'True' if the file can be handled by the fragment.
          */
         @JvmStatic
-        fun canBePreviewed(file: OCFile?): Boolean = file != null && MimeTypeUtil.isImage(file)
+        fun canBePreviewed(file: OCFile?): Boolean = file != null && file.matchesMimeType(MimeTypeUtil::isImage)
 
         private fun convertDpToPixel(dp: Float, context: Context?): Int {
             val resources = context?.resources ?: return 0

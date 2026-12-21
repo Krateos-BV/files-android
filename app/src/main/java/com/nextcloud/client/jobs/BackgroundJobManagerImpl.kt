@@ -42,8 +42,9 @@ import com.nextcloud.client.jobs.worker.WorkerFilesPayload
 import com.nextcloud.client.network.SupportedNetworkTransports
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.utils.extensions.isWorkScheduled
+import com.nextcloud.utils.extensions.scheduledWorkInfos
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.SyncedFolder
+import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.operations.DownloadType
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +71,7 @@ import kotlin.time.Duration.Companion.days
  * considered private implementation detail and should not be leaked through the interface, to minimize
  * potential migration cost in the future.
  */
+@Suppress("LargeClass")
 internal class BackgroundJobManagerImpl(
     private val workManager: WorkManager,
     private val clock: Clock,
@@ -107,6 +109,7 @@ internal class BackgroundJobManagerImpl(
         const val JOB_DOWNLOAD_FOLDER = "download_folder"
         const val JOB_METADATA_SYNC = "metadata_sync"
         const val JOB_INTERNAL_TWO_WAY_SYNC = "internal_two_way_sync"
+        const val JOB_IMMEDIATE_INTERNAL_TWO_WAY_SYNC = "immediate_internal_two_way_sync"
         const val JOB_AUTO_UPLOAD_LOCAL_DELETION = "auto_upload_local_deletion"
 
         const val JOB_TEST = "test_job"
@@ -195,6 +198,8 @@ internal class BackgroundJobManagerImpl(
     }
 
     private val defaultDispatcherScope = CoroutineScope(Dispatchers.Default)
+
+    private val scheduledWorkInfos = workManager.scheduledWorkInfos(defaultDispatcherScope)
 
     override fun logStartOfWorker(workerName: String?) {
         val logs = deleteOldLogs(preferences.readLogEntry().toMutableList())
@@ -496,19 +501,19 @@ internal class BackgroundJobManagerImpl(
     private fun autoUploadWorkName(syncedFolderID: Long): String = JOB_IMMEDIATE_FILES_SYNC + "_" + syncedFolderID
 
     override fun isAutoUploadScheduled(syncedFolderID: Long): Boolean =
-        workManager.getWorkInfosForUniqueWork(autoUploadWorkName(syncedFolderID))
-            .get()
-            .any { !it.state.isFinished }
+        scheduledWorkInfos.value.isWorkScheduled(formatNameTag(autoUploadWorkName(syncedFolderID)))
 
     private fun autoUploadIgnorePowerSavingTag(syncedFolderID: Long): String =
         autoUploadWorkName(syncedFolderID) + "_" + TAG_SUFFIX_IGNORE_POWER_SAVING
 
     override fun isAutoUploadIgnoringPowerSavingScheduled(syncedFolderID: Long): Boolean =
-        workManager.isWorkScheduled(autoUploadIgnorePowerSavingTag(syncedFolderID))
+        scheduledWorkInfos.value.isWorkScheduled(autoUploadIgnorePowerSavingTag(syncedFolderID))
 
     override fun cancelEnqueuedAutoUploads() {
-        workManager.getWorkInfosByTag(formatClassTag(AutoUploadWorker::class))
-            .get()
+        val autoUploadClassTag = formatClassTag(AutoUploadWorker::class)
+
+        scheduledWorkInfos.value
+            .filter { autoUploadClassTag in it.tags }
             .filter { it.state == WorkInfo.State.ENQUEUED && it.periodicityInfo != null }
             .forEach { workManager.cancelWorkById(it.id) }
     }
@@ -523,7 +528,7 @@ internal class BackgroundJobManagerImpl(
         workManager.enqueueUniquePeriodicWork(JOB_PERIODIC_FILES_SYNC, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
-    override fun startAutoUpload(syncedFolder: SyncedFolder, overridePowerSaving: Boolean) {
+    override fun startAutoUpload(syncedFolder: AutoUploadFolder, overridePowerSaving: Boolean) {
         val syncedFolderID = syncedFolder.id
 
         // the sync now button starts this folder and also lets the content observer request it, replacing the
@@ -661,7 +666,7 @@ internal class BackgroundJobManagerImpl(
     private fun startFileUploadJobTag(accountName: String): String = JOB_FILES_UPLOAD + accountName
 
     override fun isStartFileUploadJobScheduled(accountName: String): Boolean =
-        workManager.isWorkScheduled(startFileUploadJobTag(accountName))
+        scheduledWorkInfos.value.isWorkScheduled(startFileUploadJobTag(accountName))
 
     /**
      * This method supports initiating uploads for various scenarios, including:
@@ -910,7 +915,7 @@ internal class BackgroundJobManagerImpl(
         )
             .build()
 
-        workManager.enqueueUniqueWork(JOB_INTERNAL_TWO_WAY_SYNC, ExistingWorkPolicy.REPLACE, request)
+        workManager.enqueueUniqueWork(JOB_IMMEDIATE_INTERNAL_TWO_WAY_SYNC, ExistingWorkPolicy.REPLACE, request)
     }
 
     override fun downloadFolder(folder: OCFile, accountName: String) {
@@ -940,7 +945,7 @@ internal class BackgroundJobManagerImpl(
         workManager.cancelAllWorkByTag(JOB_DOWNLOAD_FOLDER)
     }
 
-    override fun locallyDeleteAutoUploadedFiles(syncedFolders: List<SyncedFolder>) {
+    override fun locallyDeleteAutoUploadedFiles(syncedFolders: List<AutoUploadFolder>) {
         val syncedFolderIDs = syncedFolders
             .filter { it.isEnabled }
             .map { it.id }
