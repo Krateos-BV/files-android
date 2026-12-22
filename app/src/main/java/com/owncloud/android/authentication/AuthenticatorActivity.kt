@@ -76,6 +76,7 @@ import com.owncloud.android.authentication.dialog.LoginDialog
 import com.owncloud.android.authentication.loginflow.DeferredWebLogin
 import com.owncloud.android.authentication.loginflow.LoginBrowserLauncher
 import com.owncloud.android.authentication.loginflow.LoginFlowV2
+import com.owncloud.android.authentication.loginflow.leaveCancelledLoginFlow
 import com.owncloud.android.authentication.signup.SignupWebViewLogin
 import com.owncloud.android.authentication.loginurl.LoginDataUrlParser
 import com.owncloud.android.authentication.loginurl.LoginUrlInfo
@@ -610,7 +611,7 @@ open class AuthenticatorActivity :
         Log_OC.d(TAG, "Login flow v2: cancelled by user")
         stopLoginFlowPolling()
         loginFlow.clearPendingLogin()
-        recreate()
+        leaveCancelledLoginFlow(hasServerUrlInput = accountSetupBinding != null)
     }
     // endregion
 
