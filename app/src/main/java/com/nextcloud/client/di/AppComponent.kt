@@ -14,14 +14,10 @@ import com.nextcloud.client.device.DeviceModule
 import com.nextcloud.client.integrations.IntegrationsModule
 import com.nextcloud.client.jobs.JobsModule
 import com.nextcloud.client.jobs.download.FileDownloadHelper
-import com.nextcloud.client.jobs.folderDownload.FolderDownloadWorkerReceiver
-import com.nextcloud.client.jobs.offlineOperations.receiver.OfflineOperationReceiver
-import com.nextcloud.client.jobs.upload.FileUploadBroadcastReceiver
 import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.client.network.NetworkModule
 import com.nextcloud.client.onboarding.OnboardingModule
 import com.nextcloud.client.player.PlayerModule
-import com.nextcloud.client.preferences.PreferencesModule
 import com.owncloud.android.MainApp
 import com.owncloud.android.operations.synchronize.TwoWaySyncOperation
 import com.owncloud.android.ui.ThemeableSwitchPreference
@@ -62,12 +58,6 @@ interface AppComponent {
     fun inject(fileDownloadHelper: FileDownloadHelper)
 
     fun inject(progressIndicator: ProgressIndicator)
-
-    fun inject(fileUploadBroadcastReceiver: FileUploadBroadcastReceiver)
-
-    fun inject(offlineOperationReceiver: OfflineOperationReceiver)
-
-    fun inject(folderDownloadWorkerReceiver: FolderDownloadWorkerReceiver)
 
     fun inject(twoWaySyncOperation: TwoWaySyncOperation)
 

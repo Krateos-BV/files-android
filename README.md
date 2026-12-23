@@ -1,19 +1,50 @@
 <!--
+<<<<<<< HEAD
  ~ SPDX-FileCopyrightText: 2016-2024 Nextcloud GmbH and Nextcloud contributors
  ~ SPDX-FileCopyrightText: 2026 XeniaCloud
+=======
+ ~ SPDX-FileCopyrightText: 2016-2026 Nextcloud GmbH and Nextcloud contributors
+>>>>>>> upstream/master
  ~ SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
 -->
 # Xenia Files :iphone:
 
+<<<<<<< HEAD
 [![REUSE status](https://api.reuse.software/badge/github.com/Krateos-BV/files-android)](https://api.reuse.software/info/github.com/Krateos-BV/files-android)
 
 > Independently maintained Android client for Xenia Files, based on the [Nextcloud Android app](https://github.com/nextcloud/android) (AGPLv3). Not affiliated with or endorsed by Nextcloud GmbH.
 
 **The Android client for [XeniaCloud](https://xeniacloud.eu). Easily work with your data on your XeniaCloud account.**
+=======
+[![REUSE status](https://api.reuse.software/badge/github.com/nextcloud/android)](https://api.reuse.software/info/github.com/nextcloud/android) [![Unit tests](https://github.com/nextcloud/android/actions/workflows/unit-tests.yml/badge.svg?branch=master)](https://github.com/nextcloud/android/actions/workflows/unit-tests.yml) [![Releases](https://img.shields.io/github/release/nextcloud/android.svg)](https://github.com/nextcloud/android/releases/latest)
+
+[<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"
+alt="Download from Google Play"
+height="80">](https://play.google.com/store/apps/details?id=com.nextcloud.client)
+[<img src="https://f-droid.org/badge/get-it-on.png"
+alt="Get it on F-Droid"
+height="80">](https://f-droid.org/packages/com.nextcloud.client/)
+[<img src="https://github.com/user-attachments/assets/713d71c5-3dec-4ec4-a3f2-8d28d025a9c6"
+alt="Get it with Obtainium"
+height="80">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.nextcloud.client%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fnextcloud%2Fandroid%22%2C%22author%22%3A%22nextcloud%22%2C%22name%22%3A%22Nextcloud%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22filterReleaseTitlesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22filterReleaseNotesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22useLatestAssetDateAsReleaseDate%5C%22%3Afalse%2C%5C%22releaseTitleAsVersion%5C%22%3Afalse%2C%5C%22trackOnly%5C%22%3Afalse%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%22%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22releaseDateAsVersion%5C%22%3Afalse%2C%5C%22useVersionCodeAsOSVersion%5C%22%3Afalse%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Enextcloud.*%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22appName%5C%22%3A%5C%22%5C%22%2C%5C%22appAuthor%5C%22%3A%5C%22%5C%22%2C%5C%22shizukuPretendToBeGooglePlay%5C%22%3Afalse%2C%5C%22allowInsecure%5C%22%3Afalse%2C%5C%22exemptFromBackgroundUpdates%5C%22%3Afalse%2C%5C%22skipUpdateNotifications%5C%22%3Afalse%2C%5C%22about%5C%22%3A%5C%22Nextcloud%20ist%20eine%20Cloudanwendung%2C%20die%20selbst%20gehostet%20werden%20kann.%5C%22%2C%5C%22refreshBeforeDownload%5C%22%3Atrue%7D%22%2C%22overrideSource%22%3Anull%7D)
+
+Signing certificate fingerprint to [verify](https://developer.android.com/tools/apksigner#usage-verify) the APK using the official Android documentation.
+- APK with "gplay" name, found [here](https://github.com/nextcloud/android/releases) or distributed via Google Play Store
+- APK with "nextcloud" name, found [here](https://github.com/nextcloud/android/releases)
+- not suitable for F-Droid downloads, as F-Droid is signing it on their own
+```
+SHA-256: fb009522f65e25802261b67b10a45fd70e610031976f40b28a649e152ded0373
+SHA-1: 74aa1702e714941be481e1f7ce4a8f779c19dcea
+```
+>>>>>>> upstream/master
 
 ## Getting help :rescue_worker_helmet:
 
+<<<<<<< HEAD
 This is an independently maintained fork — the upstream Nextcloud Help Forum and issue tracker are for the Nextcloud app, not Xenia Files, and won't be able to help with anything specific to this fork or to a XeniaCloud account. For support with Xenia Files or your XeniaCloud account, contact XeniaCloud support directly.
+=======
+![App screenshots](/doc/App_Screenshots.png "App screenshots")
+>>>>>>> upstream/master
 
 Keep in mind that this repository only manages the Android app. Server/backend issues should go through XeniaCloud support, not the Nextcloud project.
 
@@ -21,30 +52,97 @@ Keep in mind that this repository only manages the Android app. Server/backend i
 
 Xenia Files is a rebrand of [nextcloud/android](https://github.com/nextcloud/android), forked under its [AGPLv3](https://github.com/nextcloud/android/blob/master/LICENSE.txt) license, which permits forking provided Nextcloud's own trademarks and branding are not carried over — the app name, icon, splash screen and accent colors here have been changed accordingly; the underlying code and functionality are otherwise unchanged from upstream unless noted in this fork's own commit history.
 
+<<<<<<< HEAD
 All contributions to the upstream repository from 16 June 2016 on are licensed under the AGPLv3 or any later version. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SETUP.md](SETUP.md) for the general (upstream) development workflow, which this fork continues to follow.
 
 ## Development version :hammer:
 
 This fork is not currently distributed via Google Play, F-Droid, or GitHub Releases. Builds are produced by this repository's own CI (`xenia-ci.yml`) as unsigned debug artifacts.
+=======
+If you're not sure if something is a bug or a configuration matter (with your client, server, proxy, etc.), the [Nextcloud Help Forum](https://help.nextcloud.com) is probably the best place to start so that you can get feedback (you can always return here, after getting feedback there, to report a suspected bug).
+
+Keep in mind that this repository only manages the Android app. If you find bugs or have problems with the server/backend, you should use the Nextcloud Help Forum to ask for help or report the bug to the [Nextcloud server team](https://github.com/nextcloud/server)!
+
+## How to contribute :rocket:
+
+If you want to [contribute](https://nextcloud.com/contribute/) to the Nextcloud Android client app, there are many ways to help whether or not you are a coder:
+
+*   helping out other users on our forum at https://help.nextcloud.com
+*   providing translations of the app on [Transifex](https://app.transifex.com/nextcloud/nextcloud/android/)
+*   reporting problems / suggesting enhancements by [opening new issues](https://github.com/nextcloud/android/issues/new/choose)
+*   implementing proposed bug fixes and enhancement ideas by submitting PRs (associated with a corresponding issue preferably)
+*   reviewing [pull requests](https://github.com/nextcloud/android/pulls) and providing feedback on code, implementation, and functionality
+*   adding [automated tests](CONTRIBUTING.md#testing) for existing functionality
+*   installing and testing [pull request builds](https://github.com/nextcloud/android/pulls), [daily/dev builds](https://github.com/nextcloud/android#development-version-hammer), or [RCs/release candidate builds](https://github.com/nextcloud/android/releases)
+*   enhancing Admin, User, or Developer [documentation](https://github.com/nextcloud/documentation/)
+*   hitting hard on the latest stable release by testing fundamental features and evaluating the user experience
+*   proactively getting familiar with [how to gather debug logs](https://github.com/nextcloud/android#logs) from your devices (so that you are prepared to provide a detailed report if you encounter a problem with the app in the future)
+
+## Contribution Guidelines & License :scroll:
+
+[GPLv2](https://github.com/nextcloud/android/blob/master/LICENSE.txt). All contributions to this repository from June, 16 2016 on are considered to be licensed under the AGPLv3 or any later version.
+
+Nextcloud doesn't require a CLA (Contributor License Agreement). The copyright belongs to all the individual contributors. Therefore we recommend that every contributor adds following line to the header of a file, if they changed it substantially:
+
+	SPDX-FileCopyrightText: <year> <your name> <your email address>
+
+Please read the [Code of Conduct](https://nextcloud.com/community/code-of-conduct/). This document offers some guidance to ensure Nextcloud participants can cooperate effectively in a positive and inspiring atmosphere, and to explain how together we can strengthen and support each other.
+
+Please review the [guidelines for contributing](https://github.com/nextcloud/android/blob/master/CONTRIBUTING.md) to this repository.
+
+More information on how to contribute: <https://nextcloud.com/contribute/>
+
+## Start contributing :hammer\_and\_wrench:
+
+Make sure you read [SETUP.md](https://github.com/nextcloud/android/blob/master/SETUP.md) and [CONTRIBUTING.md](https://github.com/nextcloud/android/blob/master/CONTRIBUTING.md) before you start working on this project. But basically: fork this repository and contribute back using pull requests to the master branch.
+Easy starting points are also reviewing [pull requests](https://github.com/nextcloud/android/pulls) and working on [starter issues](https://github.com/nextcloud/android/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22).
+>>>>>>> upstream/master
 
 ## Logs
 
+### Providing app logs :page_facing_up:
+
+When you report an issue, attach the app logs right away. They help the developers find and fix the cause faster.
+
+1.  open the navigation drawer and tap **Settings**
+2.  in the **More** section, tap **Logs**
+3.  optionally, enter a search term in the toolbar to filter the log entries
+4.  tap the three-dot menu in the top right corner and select **Share**
+5.  select the app to send the logs with, for example your email app
+
+![Steps 1 to 4 for sending the app logs](/doc/providing-android-app-logs.png "Providing app logs")
+
+**Note:** You must be logged in to an account in the app to access the logs.
+
 ### Getting debug info via logcat :mag:
 
-#### With a linux computer:
+#### With Linux or macOS:
 
+<<<<<<< HEAD
 *   enable USB-Debugging in your smartphones developer settings and connect it via USB
 *   open command prompt/terminal
 *   enter `adb logcat --pid=$(adb shell pidof -s 'eu.xeniacloud.files') > logcatOutput.txt` to save the output to this file
+=======
+*   enable USB-Debugging in your smartphone's developer settings and connect it via USB
+*   open a terminal
+*   enter `adb logcat --pid=$(adb shell pidof -s 'com.nextcloud.client') > logcatOutput.txt` to save the output to this file
+>>>>>>> upstream/master
 
-**Note:** You must have [adb](https://developer.android.com/studio/releases/platform-tools.html) installed first!
+**Note:** You must have [adb](https://developer.android.com/tools/releases/platform-tools) installed first!
 
 #### On Windows:
 
+<<<<<<< HEAD
 *   download and install [Minimal ADB and fastboot](https://forum.xda-developers.com/t/tool-minimal-adb-and-fastboot-2-9-18.2317790/#post-42407269)
 *   enable USB-Debugging in your smartphones developer settings and connect it via USB
 *   launch Minimal ADB and fastboot
 *   enter `adb shell pidof -s 'eu.xeniacloud.files'` and use the output as `<processID>` in the following command:
+=======
+*   download the [SDK Platform-Tools for Windows](https://developer.android.com/tools/releases/platform-tools) and extract the ZIP file
+*   enable USB-Debugging in your smartphone's developer settings and connect it via USB
+*   open a command prompt in the extracted `platform-tools` folder
+*   enter `adb shell pidof -s 'com.nextcloud.client'` and use the output as `<processID>` in the following command:
+>>>>>>> upstream/master
 *   `adb logcat --pid=<processID> > "%USERPROFILE%\Downloads\logcatOutput.txt"` (This will produce a `logcatOutput.txt` file in your downloads)
 *   if the processID is `18841`, an example command is: `adb logcat --pid=18841 > "%USERPROFILE%\Downloads\logcatOutput.txt"` (You might cancel the process after a while manually: it will not be exited automatically.)
 *   For a PowerShell terminal, replace `%USERPROFILE%` with `$env:USERPROFILE` in the commands above.
@@ -54,10 +152,6 @@ This fork is not currently distributed via Google Play, F-Droid, or GitHub Relea
 *   open terminal app *(can be enabled in developer options)*
 *   get root access via "su"
 *   enter `logcat -d --pid $(pidof -s eu.xeniacloud.files) -f /sdcard/logcatOutput.txt`
-
-or
-
-*   use [CatLog](https://play.google.com/store/apps/details?id=com.nolanlawson.logcat) or [aLogcat](https://play.google.com/store/apps/details?id=org.jtb.alogcat)
 
 **Note:** Your device needs to be rooted for this approach!
 
@@ -69,4 +163,4 @@ Push Notifications are not currently supported in F-Droid-style builds due to de
 
 ## Remarks :scroll:
 
-Google Play and the Google Play logo are trademarks of Google Inc.
+Google Play and the Google Play logo are trademarks of Google LLC.

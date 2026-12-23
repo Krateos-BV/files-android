@@ -9,6 +9,7 @@ package com.nextcloud.utils.e2ee
 
 import android.content.Context
 import com.google.gson.reflect.TypeToken
+import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -29,8 +30,11 @@ import com.owncloud.android.utils.EncryptionUtilsV2
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.apache.commons.httpclient.HttpStatus
+import java.security.GeneralSecurityException
+import java.security.KeyPair
 import javax.inject.Inject
 
+@Suppress("TooGenericExceptionCaught", "ReturnCount", "DEPRECATION")
 class E2EEKeyInspector @Inject constructor(
     private val context: Context,
     private val storageManager: FileDataStorageManager,
@@ -44,7 +48,32 @@ class E2EEKeyInspector @Inject constructor(
 
     fun isLocalKeysAbsent(): Boolean =
         arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.PRIVATE_KEY).isEmpty() ||
-            arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.PUBLIC_KEY).isEmpty()
+            arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.CERTIFICATE).isEmpty()
+
+    fun discardCertificateNotMatchingPrivateKey() {
+        val user = accountManager.user
+        val privateKey = arbitraryDataProvider.getValue(user, EncryptionUtils.PRIVATE_KEY)
+        val certificate = arbitraryDataProvider.getValue(user, EncryptionUtils.CERTIFICATE)
+        if (privateKey.isEmpty() || certificate.isEmpty()) return
+
+        val isMatching = try {
+            val keyPair = KeyPair(
+                EncryptionUtils.convertPublicKeyFromString(certificate),
+                EncryptionUtils.PEMtoPrivateKey(privateKey)
+            )
+            EncryptionUtils.isMatchingKeys(keyPair, certificate)
+        } catch (e: GeneralSecurityException) {
+            Log_OC.e(TAG, "stored keys could not be parsed: $e")
+            return
+        } catch (e: IllegalArgumentException) {
+            Log_OC.e(TAG, "stored keys could not be decoded: $e")
+            return
+        }
+        if (isMatching) return
+
+        Log_OC.w(TAG, "stored certificate does not belong to the stored private key, discarding it")
+        arbitraryDataProvider.deleteKeyForAccount(user.accountName, EncryptionUtils.CERTIFICATE)
+    }
 
     suspend fun fetchCapabilities(): Boolean = withContext(Dispatchers.IO) {
         val result = GetCapabilitiesOperation(storageManager).execute(context).isSuccess
@@ -56,30 +85,58 @@ class E2EEKeyInspector @Inject constructor(
         return@withContext result
     }
 
-    suspend fun compareWithServerKey(storedPublicKey: String): DownloadKeyResult = withContext(Dispatchers.IO) {
-        Log_OC.d(TAG, "comparing local public key with remote public key")
+    suspend fun compareWithServerCertificate(storedCertificate: String): DownloadKeyResult =
+        withContext(Dispatchers.IO) {
+            Log_OC.d(TAG, "comparing stored certificate against server certificate")
 
-        val user = accountManager.user
+            val user = accountManager.user
 
-        val certificateResult = GetCertificateRemoteOperation().executeNextcloudClient(user, context)
-        if (!certificateResult.isSuccess) {
-            return@withContext if (certificateResult.httpCode == HttpStatus.SC_NOT_FOUND) {
-                DownloadKeyResult.NoServerKey
-            } else {
-                DownloadKeyResult.CertificateUnavailable()
+            val certificateResult = GetCertificateRemoteOperation().executeNextcloudClient(user, context)
+            if (!certificateResult.isSuccess) {
+                return@withContext if (certificateResult.httpCode == HttpStatus.SC_NOT_FOUND) {
+                    DownloadKeyResult.NoCertificateOnServer
+                } else {
+                    DownloadKeyResult.CertificateUnavailable()
+                }
             }
+
+            val remoteCertificate = certificateResult.resultData
+            val storedServerPublicKey = arbitraryDataProvider.getValue(user, EncryptionUtils.SERVER_PUBLIC_KEY)
+            if (storedServerPublicKey.isEmpty()) {
+                return@withContext fetchServerPublicKeyStoreAndCompare(user, storedCertificate, remoteCertificate)
+            }
+
+            val isSignedByStoredServerPublicKey = certificateValidator.validate(
+                serverPublicKeyString = storedServerPublicKey,
+                certificate = remoteCertificate
+            )
+            if (!isSignedByStoredServerPublicKey) {
+                Log_OC.w(TAG, "certificate cannot be verified with the stored server public key")
+                return@withContext DownloadKeyResult.CertificateNotSignedByStoredServerKey
+            }
+
+            return@withContext DownloadKeyResult.CompareKeys(
+                same = certificateValidator.haveSamePublicKey(storedCertificate, remoteCertificate)
+            )
         }
 
+    private fun fetchServerPublicKeyStoreAndCompare(
+        user: User,
+        storedCertificate: String,
+        remoteCertificate: String
+    ): DownloadKeyResult {
         val serverPublicKeyResult = GetServerPublicKeyRemoteOperation().executeNextcloudClient(user, context)
-        if (!serverPublicKeyResult.isSuccess) return@withContext DownloadKeyResult.ServerPublicKeyUnavailable()
+        if (!serverPublicKeyResult.isSuccess) return DownloadKeyResult.ServerPublicKeyUnavailable()
 
-        val isCertificateValid = certificateValidator.validate(
-            serverPublicKeyResult.resultData,
-            certificateResult.resultData
+        val serverPublicKey = serverPublicKeyResult.resultData
+        if (!certificateValidator.validate(serverPublicKeyString = serverPublicKey, certificate = remoteCertificate)) {
+            return DownloadKeyResult.CertificateNotSignedByCurrentServerKey()
+        }
+
+        arbitraryDataProvider.storeOrUpdateKeyValue(user, EncryptionUtils.SERVER_PUBLIC_KEY, serverPublicKey)
+        return DownloadKeyResult.CompareKeys(
+            same = certificateValidator.haveSamePublicKey(storedCertificate, remoteCertificate)
         )
-        if (!isCertificateValid) return@withContext DownloadKeyResult.CertificateVerificationFailed()
-
-        return@withContext DownloadKeyResult.CompareKeys(same = (storedPublicKey == certificateResult.resultData))
     }
 
     suspend fun canDecryptFolderMetadata(folder: OCFile, capability: OCCapability): Boolean =
@@ -122,7 +179,7 @@ class E2EEKeyInspector @Inject constructor(
                 context,
                 arbitraryDataProvider
             )
-            !metadataKey.isEmpty()
+            metadataKey.isNotEmpty()
         } catch (e: Exception) {
             Log_OC.w(TAG, "user tried to decrypt folder's metadata with different private key: $e")
             false

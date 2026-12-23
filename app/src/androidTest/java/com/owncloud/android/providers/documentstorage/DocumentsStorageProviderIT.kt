@@ -14,7 +14,7 @@ import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.test.RandomStringGenerator
 import com.owncloud.android.AbstractOnServerIT
 import com.owncloud.android.R
-import com.owncloud.android.datamodel.OCFile.ROOT_PATH
+import com.owncloud.android.datamodel.OCFile.Companion.ROOT_PATH
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager.UploadStatus
 import com.owncloud.android.db.OCUpload
@@ -73,7 +73,7 @@ class DocumentsStorageProviderIT : AbstractOnServerIT() {
     private val contentResolver = context.contentResolver
     private val authority = context.getString(R.string.document_provider_authority)
 
-    private val rootFileId = storageManager.getFileByEncryptedRemotePath(ROOT_PATH).fileId
+    private val rootFileId = storageManager.rootFolder.fileId
     private val documentId = "${DocumentsStorageProvider.rootIdForUser(user)}$DOCUMENTID_SEPARATOR$rootFileId"
     private val uri = DocumentsContract.buildTreeDocumentUri(authority, documentId)
     private val rootDir: DocumentFile
@@ -195,7 +195,7 @@ class DocumentsStorageProviderIT : AbstractOnServerIT() {
     }
 
     private fun grantFullPermissionsOnRoot() {
-        val root = storageManager.getFileByEncryptedRemotePath(ROOT_PATH).apply { permissions = FULL_PERMISSIONS }
+        val root = storageManager.rootFolder.apply { permissions = FULL_PERMISSIONS }
         storageManager.saveFile(root)
     }
 
@@ -206,7 +206,7 @@ class DocumentsStorageProviderIT : AbstractOnServerIT() {
     private fun createUploadedTextFile(): DocumentFile {
         val file = rootDir.requireNewFile(TEXT_MIME_TYPE, RandomStringGenerator.make())
         file.assertRegularFile(size = 0L)
-        assertTrue(file.requireOCFile(storageManager).etagOnServer.isNotEmpty())
+        assertTrue(!file.requireOCFile(storageManager).etagOnServer.isNullOrEmpty())
 
         file.writeText(INITIAL_CONTENT)
         awaitUploadFinished(file)

@@ -16,6 +16,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.addCallback
+import androidx.annotation.IdRes
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.MenuProvider
@@ -55,9 +56,11 @@ import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import dagger.android.support.AndroidSupportInjection
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 class PreviewPlaybackFragment :
     Fragment(),
@@ -70,6 +73,7 @@ class PreviewPlaybackFragment :
         private const val ARGUMENT_AUTOPLAY = "ARGUMENT_AUTOPLAY"
         private const val SURFACE_ALPHA_VISIBLE = 1f
         private const val SURFACE_ALPHA_HIDDEN = 0f
+        private val PLAYBACK_PAUSING_ACTIONS = setOf(R.id.action_stream_media, R.id.action_remove_file)
 
         fun newInstance(file: OCFile, collection: PlaybackCollection, autoplay: Boolean = false) =
             PreviewPlaybackFragment().apply {
@@ -135,6 +139,9 @@ class PreviewPlaybackFragment :
         binding.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             if (ownsPlayback(binding.surfaceView)) render(playbackModel.state)
         }
+        if (MimeTypeUtil.isVideo(file.mimeType)) {
+            toggleToFullScreenAutomatically()
+        }
         return binding.root
     }
 
@@ -167,6 +174,15 @@ class PreviewPlaybackFragment :
             viewLifecycleOwner,
             Lifecycle.State.RESUMED
         )
+    }
+
+    private fun toggleToFullScreenAutomatically() {
+        lifecycleScope.launch {
+            delay(5.seconds)
+            if (previewActivity?.isActionBarVisible == true) {
+                toggleFullScreen()
+            }
+        }
     }
 
     private fun onOverflowClick(isManualClick: Boolean = false) {
@@ -218,25 +234,18 @@ class PreviewPlaybackFragment :
         }
     }
 
-    private fun onFileActionChosen(itemId: Int) {
+    private fun onFileActionChosen(@IdRes itemId: Int) {
         val previewActivity = previewActivity ?: return
-
-        when (itemId) {
-            R.id.action_download_file -> previewActivity.requestForDownload(file)
-
-            else -> {
-                if (itemId == R.id.action_stream_media || itemId == R.id.action_remove_file) {
-                    playbackModel.pause()
-                }
-
-                val host = FileActionHost(previewActivity, parentFragmentManager, view, null)
-                fileActionHandler.handle(itemId, listOf(file), host)
-            }
+        if (itemId in PLAYBACK_PAUSING_ACTIONS) {
+            playbackModel.pause()
         }
+
+        val host = FileActionHost(previewActivity, parentFragmentManager, view, null)
+        fileActionHandler.handle(itemId, listOf(file), host)
     }
 
     private fun registerPictureInPictureOnBack() {
-        if (!MimeTypeUtil.isVideo(file)) {
+        if (!MimeTypeUtil.isVideo(file.mimeType)) {
             return
         }
 
