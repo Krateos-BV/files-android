@@ -79,7 +79,9 @@ class UriUploaderIT : AbstractIT() {
     @Test
     fun testExternalFilesDirIsRejected() = withActivity { activity ->
         // Represents "file:///storage/emulated/0/Android/data/com.nextcloud.client/files/nextcloud/welcome.txt"
-        val externalFileUri = Uri.fromFile(File(activity.getExternalFilesDir(null), "${MainApp.dataFolder}/welcome.txt"))
+        val externalFileUri = Uri.fromFile(
+            File(activity.getExternalFilesDir(null), "${MainApp.dataFolder}/welcome.txt")
+        )
 
         assertRejected(activity, externalFileUri)
     }
