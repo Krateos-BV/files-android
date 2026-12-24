@@ -341,14 +341,10 @@ class ChooseRichDocumentsTemplateDialogFragment :
             val activity = getTypedActivity(BaseActivity::class.java)
             val client = activity?.clientRepository?.getOwncloudClient() ?: return@withContext
 
-            val url = CreateFileFromTemplateOperation(path, template.id)
-                .execute(client)
-                .takeIf { it.isSuccess }
-                ?.data?.get(0)?.toString()
-                ?: run {
-                    showErrorOnMain(R.string.error_creating_file_from_template)
-                    return@withContext
-                }
+            if (!CreateFileFromTemplateOperation(path, template.id).execute(client).isSuccess) {
+                showErrorOnMain(R.string.error_creating_file_from_template)
+                return@withContext
+            }
 
             val file = ReadFileRemoteOperation(path)
                 .execute(client)
@@ -372,7 +368,7 @@ class ChooseRichDocumentsTemplateDialogFragment :
 
                 val intent = Intent(MainApp.getAppContext(), RichDocumentsEditorWebView::class.java).apply {
                     putExtra(ExternalSiteWebView.EXTRA_TITLE, "Collabora")
-                    putExtra(ExternalSiteWebView.EXTRA_URL, url)
+                    // No EXTRA_URL: the server hides the URL returned on creation from apps versioned below 34.
                     putExtra(FileActivity.EXTRA_FILE, file)
                     putExtra(ExternalSiteWebView.EXTRA_SHOW_SIDEBAR, false)
                     putExtra(ExternalSiteWebView.EXTRA_TEMPLATE, template)
