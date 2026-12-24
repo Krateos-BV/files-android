@@ -18,7 +18,7 @@ import com.owncloud.android.databinding.ListHeaderOpenInBinding
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.resources.status.OCCapability
 import com.owncloud.android.ui.activity.drawer.DrawerActivity
-import com.owncloud.android.ui.adapter.filelist.data.OCFileListAdapterHelper
+import com.owncloud.android.ui.adapter.filelist.data.FileListAdapterHelper
 import com.owncloud.android.ui.adapter.filelist.recommended.RecommendedFilesAdapter
 import com.owncloud.android.ui.interfaces.FileListAdapterListener
 import com.owncloud.android.ui.preview.text.PreviewTextFragment
@@ -48,7 +48,7 @@ internal class FileListHeaderBinder(
             return false
         }
 
-        return OCFileListAdapterHelper.isInNotesFolder(capability.notesFolderPath, directory?.decryptedRemotePath)
+        return FileListAdapterHelper.isInNotesFolder(capability.notesFolderPath, directory?.decryptedRemotePath)
     }
     // endregion
 

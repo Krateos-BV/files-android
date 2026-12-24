@@ -16,57 +16,57 @@ import org.junit.Test
  * [com.owncloud.android.datamodel.OCFile.getDecryptedRemotePath] always returns one ("/Notes/"),
  * so the two have to be normalized before they are compared.
  */
-class OCFileListAdapterNotesFolderTest {
+class FileListAdapterNotesFolderTest {
 
     @Test
     fun `capability path without leading slash matches the remote path`() {
-        assertTrue(OCFileListAdapterHelper.isInNotesFolder("Notes/", "/Notes/"))
+        assertTrue(FileListAdapterHelper.isInNotesFolder("Notes/", "/Notes/"))
     }
 
     @Test
     fun `capability path without either slash matches the remote path`() {
-        assertTrue(OCFileListAdapterHelper.isInNotesFolder("Notes", "/Notes/"))
+        assertTrue(FileListAdapterHelper.isInNotesFolder("Notes", "/Notes/"))
     }
 
     @Test
     fun `capability path with both slashes matches the remote path`() {
-        assertTrue(OCFileListAdapterHelper.isInNotesFolder("/Notes/", "/Notes/"))
+        assertTrue(FileListAdapterHelper.isInNotesFolder("/Notes/", "/Notes/"))
     }
 
     @Test
     fun `nested notes folder is configured and matched`() {
-        assertTrue(OCFileListAdapterHelper.isInNotesFolder("Documents/Notes", "/Documents/Notes/"))
+        assertTrue(FileListAdapterHelper.isInNotesFolder("Documents/Notes", "/Documents/Notes/"))
     }
 
     @Test
     fun `subfolder of the notes folder matches`() {
-        assertTrue(OCFileListAdapterHelper.isInNotesFolder("Notes", "/Notes/Recipes/"))
+        assertTrue(FileListAdapterHelper.isInNotesFolder("Notes", "/Notes/Recipes/"))
     }
 
     @Test
     fun `sibling folder with the notes folder as a name prefix does not match`() {
-        assertFalse(OCFileListAdapterHelper.isInNotesFolder("Notes", "/Notesomething/"))
+        assertFalse(FileListAdapterHelper.isInNotesFolder("Notes", "/Notesomething/"))
     }
 
     @Test
     fun `unrelated folder does not match`() {
-        assertFalse(OCFileListAdapterHelper.isInNotesFolder("Notes", "/Documents/"))
+        assertFalse(FileListAdapterHelper.isInNotesFolder("Notes", "/Documents/"))
     }
 
     @Test
     fun `root does not match`() {
-        assertFalse(OCFileListAdapterHelper.isInNotesFolder("Notes", "/"))
+        assertFalse(FileListAdapterHelper.isInNotesFolder("Notes", "/"))
     }
 
     @Test
     fun `blank capability path never matches`() {
-        assertFalse(OCFileListAdapterHelper.isInNotesFolder("", "/Notes/"))
-        assertFalse(OCFileListAdapterHelper.isInNotesFolder("  ", "/Notes/"))
+        assertFalse(FileListAdapterHelper.isInNotesFolder("", "/Notes/"))
+        assertFalse(FileListAdapterHelper.isInNotesFolder("  ", "/Notes/"))
     }
 
     @Test
     fun `null arguments never match`() {
-        assertFalse(OCFileListAdapterHelper.isInNotesFolder(null, "/Notes/"))
-        assertFalse(OCFileListAdapterHelper.isInNotesFolder("Notes", null))
+        assertFalse(FileListAdapterHelper.isInNotesFolder(null, "/Notes/"))
+        assertFalse(FileListAdapterHelper.isInNotesFolder("Notes", null))
     }
 }
