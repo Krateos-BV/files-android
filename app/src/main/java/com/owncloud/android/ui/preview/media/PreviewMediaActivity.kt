@@ -30,7 +30,7 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.viewpager2.widget.ViewPager2
 import androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback
 import com.nextcloud.client.account.User
-import com.nextcloud.client.database.entity.SyncedFolderEntity
+import com.nextcloud.client.database.entity.AutoUploadFolderEntity
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.editimage.EditImageActivity
 import com.nextcloud.client.jobs.download.FileDownloadEventBroadcaster
@@ -41,12 +41,11 @@ import com.nextcloud.client.player.model.file.PlaybackCollection
 import com.nextcloud.client.player.model.file.toPlaybackCollection
 import com.nextcloud.client.player.ui.MediaNavigator
 import com.nextcloud.client.player.ui.VideoPictureInPicture
-import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getSerializableArgument
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.extensions.toggle
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -116,9 +115,6 @@ class PreviewMediaActivity :
     private var keepPlaybackOnFinish = false
 
     @Inject
-    lateinit var preferences: AppPreferences
-
-    @Inject
     lateinit var localBroadcastManager: LocalBroadcastManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -145,7 +141,7 @@ class PreviewMediaActivity :
             updateActionBarTitleAndHomeButton(chosenFile)
             viewThemeUtils.files.setWhiteBackButton(this, it)
             it.setDisplayHomeAsUpEnabled(true)
-            it.setBackgroundDrawable(R.color.black.toDrawable())
+            it.setBackgroundDrawable(ContextCompat.getColor(this, R.color.black).toDrawable())
         }
 
         setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
@@ -229,7 +225,7 @@ class PreviewMediaActivity :
             return loader.forVirtualFolder(virtualFolderType, mediaState)
         }
 
-        return loader.forFolder(file?.parentId, MainApp.isOnlyOnDevice)
+        return loader.forFolder(file?.parentId, isOnlyOnDevice)
     }
 
     private fun showViewPager(user: User, mediaFiles: List<OCFile>) {
@@ -264,12 +260,17 @@ class PreviewMediaActivity :
         }
     }
 
+    private val isOnlyOnDevice: Boolean
+        get() = intent.getBooleanExtra(EXTRA_ONLY_ON_DEVICE, false)
+
     private fun playbackCollection(): PlaybackCollection {
         val virtualFolderType = intent.getSerializableArgument(EXTRA_VIRTUAL_TYPE, VirtualFolderType::class.java)
+        val folderCollection = if (isOnlyOnDevice) PlaybackCollection.ON_DEVICE else PlaybackCollection.FOLDER
+
         return virtualFolderType
             ?.takeIf { it !== VirtualFolderType.NONE }
             ?.toPlaybackCollection()
-            ?: PlaybackCollection.FOLDER
+            ?: folderCollection
     }
 
     override fun onFilesRemoved() {
@@ -277,7 +278,7 @@ class PreviewMediaActivity :
     }
 
     override fun onAutoUploadFolderRemoved(
-        entities: List<SyncedFolderEntity>,
+        entities: List<AutoUploadFolderEntity>,
         filesToRemove: List<OCFile>,
         onlyLocalCopy: Boolean
     ) = Unit
@@ -372,7 +373,9 @@ class PreviewMediaActivity :
 
         val chosenFile = intent.getParcelableArgument(EXTRA_FILE, OCFile::class.java)
         val requestedFile = chosenFile ?: file ?: throw IllegalStateException("Instanced with a NULL OCFile")
-        require(MimeTypeUtil.isImageOrVideo(requestedFile)) { "Non-image/video file passed as argument" }
+        require(requestedFile.matchesMimeType(MimeTypeUtil::isImage) || MimeTypeUtil.isVideo(requestedFile.mimeType)) {
+            "Non-image/video file passed as argument"
+        }
 
         val currentFile = requestedFile.refreshedFromDatabase()
         if (currentFile == null) {
@@ -705,6 +708,7 @@ class PreviewMediaActivity :
         val TAG: String = PreviewMediaActivity::class.java.simpleName
         const val EXTRA_VIRTUAL_TYPE: String = "EXTRA_VIRTUAL_TYPE"
         const val EXTRA_MEDIA_STATE: String = "EXTRA_MEDIA_STATE"
+        const val EXTRA_ONLY_ON_DEVICE: String = "EXTRA_ONLY_ON_DEVICE"
         private const val KEY_WAITING_FOR_BINDER = "WAITING_FOR_BINDER"
         private const val KEY_ACTION_BAR_VISIBLE = "TRUE"
         private const val NO_POSITION = -1

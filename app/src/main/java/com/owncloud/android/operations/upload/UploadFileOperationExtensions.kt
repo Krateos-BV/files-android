@@ -7,17 +7,27 @@
 package com.owncloud.android.operations.upload
 
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
+import com.nextcloud.client.notifications.action.NotificationAction
+import com.nextcloud.client.notifications.action.NotificationScreenAction
 import com.owncloud.android.R
 import com.owncloud.android.operations.UploadFileOperation
 import com.owncloud.android.operations.UploadFileOperation.MISSING_FILE_PERMISSION_NOTIFICATION_ID
 import com.owncloud.android.ui.notifications.NotificationUtils
 import com.owncloud.android.utils.PermissionUtil
+
+fun UploadFileOperation.notificationAction(context: Context, action: NotificationAction): NotificationCompat.Action {
+    val extras = bundleOf(
+        NotificationAction.EXTRA_UPLOAD_ID to ocUploadId,
+        NotificationAction.EXTRA_ACCOUNT_NAME to user.accountName,
+        NotificationAction.EXTRA_REMOTE_PATH to remotePath
+    )
+
+    return action.toAction(context, ocUploadId.toInt(), extras)
+}
 
 fun UploadFileOperation.showStoragePermissionNotification() {
     val notificationManager = ContextCompat.getSystemService(context, NotificationManager::class.java)
@@ -29,6 +39,9 @@ fun UploadFileOperation.showStoragePermissionNotification() {
         return
     }
 
+    val appPermissionsAction =
+        NotificationScreenAction.OPEN_APP_PERMISSIONS.toAction(context, MISSING_FILE_PERMISSION_NOTIFICATION_ID)
+
     val notificationBuilder =
         NotificationCompat.Builder(context, NotificationUtils.NOTIFICATION_CHANNEL_UPLOAD)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
@@ -37,45 +50,12 @@ fun UploadFileOperation.showStoragePermissionNotification() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
 
-    if (canOfferAllFilesAccess(context)) {
-        notificationBuilder.addAction(getAllowAllFileAccessAction(context))
+    if (PermissionUtil.canRequestAllFilesAccess(context)) {
+        notificationBuilder.addAction(
+            NotificationScreenAction.ALLOW_ALL_FILES_ACCESS.toAction(context, MISSING_FILE_PERMISSION_NOTIFICATION_ID)
+        )
     }
-    notificationBuilder.addAction(getAppPermissionsAction(context))
+    notificationBuilder.addAction(appPermissionsAction)
 
     notificationManager.notify(MISSING_FILE_PERMISSION_NOTIFICATION_ID, notificationBuilder.build())
-}
-
-private fun canOfferAllFilesAccess(context: Context): Boolean =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && PermissionUtil.manifestHasAllFilesPermission(context)
-
-private fun getActionPendingIntent(context: Context, actionType: UploadFileBroadcastReceiverActions): PendingIntent {
-    val intent = Intent(context, UploadFileBroadcastReceiver::class.java).apply {
-        action = "com.owncloud.android.ACTION_UPLOAD_FILE_PERMISSION"
-        putExtra(UploadFileBroadcastReceiver.ACTION_TYPE, actionType)
-    }
-
-    return PendingIntent.getBroadcast(
-        context,
-        actionType.ordinal,
-        intent,
-        PendingIntent.FLAG_IMMUTABLE
-    )
-}
-
-private fun getAllowAllFileAccessAction(context: Context): NotificationCompat.Action {
-    val pendingIntent = getActionPendingIntent(context, UploadFileBroadcastReceiverActions.ALLOW_ALL_FILES)
-    return NotificationCompat.Action(
-        null,
-        context.getString(R.string.upload_missing_storage_permission_allow_file_access),
-        pendingIntent
-    )
-}
-
-private fun getAppPermissionsAction(context: Context): NotificationCompat.Action {
-    val pendingIntent = getActionPendingIntent(context, UploadFileBroadcastReceiverActions.APP_PERMISSIONS)
-    return NotificationCompat.Action(
-        null,
-        context.getString(R.string.upload_missing_storage_permission_app_permissions),
-        pendingIntent
-    )
 }

@@ -19,6 +19,7 @@
          <trust file=".*-sources[.]jar" regex="true" reason="Android Studio downloads source jars but doesn't add checksums - fixes building in AS"/>
       </trusted-artifacts>
       <ignored-keys>
+         <ignored-key id="2200B302F9F7DBA0" reason="Key couldn't be downloaded from any key server"/>
          <ignored-key id="6751E1A6E2001B8D" reason="Key couldn't be downloaded from any key server"/>
          <ignored-key id="80EF47E549604C05" reason="Key couldn't be downloaded from any key server"/>
          <ignored-key id="FA5C18CFB74EC7C6" reason="Key couldn't be downloaded from any key server"/>
@@ -61,6 +62,7 @@
             <trusting group="androidx.constraintlayout"/>
             <trusting group="androidx.core"/>
             <trusting group="androidx.databinding"/>
+            <trusting group="androidx.emoji2"/>
             <trusting group="androidx.fragment"/>
             <trusting group="androidx.lifecycle"/>
             <trusting group="androidx.media3"/>
@@ -91,8 +93,10 @@
             <trusting group="androidx.exifinterface" name="exifinterface" version="1.4.1"/>
             <trusting group="androidx.exifinterface" name="exifinterface" version="1.4.2"/>
             <trusting group="androidx.fragment"/>
+            <trusting group="androidx.graphics"/>
             <trusting group="androidx.lifecycle"/>
             <trusting group="androidx.media3"/>
+            <trusting group="androidx.navigationevent"/>
             <trusting group="androidx.room"/>
             <trusting group="androidx.savedstate"/>
             <trusting group="androidx.sqlite"/>
@@ -217,6 +221,7 @@
             <trusting group="pl.droidsonroids.gif" name="android-gif-drawable" version="1.2.28"/>
          </trusted-key>
          <trusted-key id="3EC80CAD1A3D50AFBBEFC136C2B98E64C61147AC">
+            <trusting group="org.conscrypt" name="conscrypt-android" version="2.10.0"/>
             <trusting group="org.conscrypt" name="conscrypt-android" version="2.8.0"/>
             <trusting group="org.conscrypt" name="conscrypt-android" version="2.9.0"/>
          </trusted-key>
@@ -236,6 +241,7 @@
          <trusted-key id="44C9BD32E7CB72F36F49DD0716968D251E760606">
             <trusting group="org.mnode.ical4j" name="ical4j" version="4.3.0"/>
             <trusting group="org.mnode.ical4j" name="ical4j" version="4.4.0"/>
+            <trusting group="org.mnode.ical4j" name="ical4j" version="4.5.0"/>
          </trusted-key>
          <trusted-key id="44F4797A52C336FA666CD9271DE461528F1F1B2A" group="org.apache.jackrabbit"/>
          <trusted-key id="44FBDBBC1A00FE414F1C1873586654072EAD6677" group="org.sonatype.oss" name="oss-parent" version="9"/>
@@ -388,6 +394,7 @@
          <trusted-key id="8DF3B0AA23ED78BE5233F6C2DEA3D207428EF16D">
             <trusting group="com.linkedin.dexmaker" name="dexmaker" version="2.28.3"/>
             <trusting group="com.linkedin.dexmaker" name="dexmaker" version="2.28.6"/>
+            <trusting group="com.linkedin.dexmaker" name="dexmaker-mockito-inline" version="2.28.6"/>
          </trusted-key>
          <trusted-key id="8E3A02905A1AE67E7B0F9ACD3967D4EDA591B991">
             <trusting group="io.ktor"/>
@@ -404,6 +411,7 @@
             <trusting group="^com[.]jakewharton($|([.].*))" regex="true"/>
          </trusted-key>
          <trusted-key id="95115197C5227C0887299D000F9FE62F88E938D8" group="com.google.dagger"/>
+         <trusted-key id="97C1ED6ABAA8AADC75F49FAFF8AA8FC31B5A274B" group="com.google.dagger"/>
          <trusted-key id="9857C388D7D1D9D031274CD0A5DEF5A76F94A471" group="^com[.]github[.]spotbugs($|([.].*))" regex="true"/>
          <trusted-key id="998AF0E2B935996F5CEBD56B9B1FDA9F3C062231" group="org.apache" name="apache" version="6"/>
          <trusted-key id="9E3044071B758EBCB7E45673700E4F39BC05364B">
@@ -578,12 +586,17 @@
             <trusting group="org.jsoup" name="jsoup" version="1.15.3"/>
             <trusting group="org.jsoup" name="jsoup" version="1.16.1"/>
             <trusting group="org.jsoup" name="jsoup" version="1.22.1"/>
+            <trusting group="org.jsoup" name="jsoup" version="1.23.1"/>
+            <trusting group="org.jsoup" name="jsoup" version="1.23.2"/>
          </trusted-key>
          <trusted-key id="F3BD845679DD6A30F3F50F91597852B0B140F0BC">
             <trusting group="com.caverock" name="androidsvg" version="1.4"/>
             <trusting group="com.caverock" name="androidsvg-aar" version="1.4"/>
          </trusted-key>
-         <trusted-key id="F3FF33E96F18AA62DD580F9651FBF517CE6D6B80" group="gradle" name="gradle"/>
+         <trusted-key id="F3FF33E96F18AA62DD580F9651FBF517CE6D6B80">
+            <trusting group="gradle" name="gradle"/>
+            <trusting group="org.gradle.kotlin" name="gradle-kotlin-dsl-plugins" version="6.7.13"/>
+         </trusted-key>
          <trusted-key id="F4DD59C90148BDC52BEB90A4530AA5F25C25011F">
             <trusting group="commons-codec"/>
             <trusting group="commons-io"/>
@@ -598,14 +611,6 @@
          </trusted-key>
          <trusted-key id="FA7929F83AD44C4590F6CC6815C71C0A4E0B8EDD" group="net.java.dev.jna"/>
          <trusted-key id="FAABC3738B1F58DA2D776FA2EB380DC13C39F675" group="com.intellij" name="annotations" version="12.0"/>
-         <trusted-key id="FB35C8D02B4724DADA23DE0AFD116C1969FCCFF3">
-            <trusting group="org.json" name="json" version="20230618"/>
-            <trusting group="org.json" name="json" version="20231013"/>
-            <trusting group="org.json" name="json" version="20240205"/>
-            <trusting group="org.json" name="json" version="20240303"/>
-            <trusting group="org.json" name="json" version="20250107"/>
-            <trusting group="org.json" name="json" version="20250517"/>
-         </trusted-key>
          <trusted-key id="FC411CD3CB7DCB0ABC9801058118B3BCDB1A5000" group="jakarta.xml.bind"/>
          <trusted-key id="FF6E2C001948C5F2F38B0CC385911F425EC61B51">
             <trusting group="junit"/>
@@ -8020,6 +8025,11 @@
          </artifact>
          <artifact name="lifecycle-livedata-2.11.0.module">
             <sha256 value="d990bc920ae43729d702d80077328e8a59781ea5a35b24c02bc47d326ae73d7d" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="androidx.lifecycle" name="lifecycle-livedata" version="2.11.1">
+         <artifact name="lifecycle-livedata-2.11.1.aar">
+            <sha256 value="917081edc738291d8764fa95aa796730a3a0e2b5b70ac9e22cd5345134ce6405" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="androidx.lifecycle" name="lifecycle-livedata" version="2.6.1">
@@ -22237,6 +22247,14 @@
             <sha256 value="ac53790e37cd3ae24f4ddf54b00260f57ac629b36b6dfd5df5e81f9e3450e75f" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="com.github.nextcloud" name="android-library" version="06aa9430d023bd0f4e8f86dc3d06f38c3b2a1670">
+         <artifact name="android-library-06aa9430d023bd0f4e8f86dc3d06f38c3b2a1670.aar">
+            <sha256 value="715e07d112487a41608b8318df54df4f94d2e8bbd1ae572ceed185580506aa80" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="android-library-06aa9430d023bd0f4e8f86dc3d06f38c3b2a1670.module">
+            <sha256 value="34e6cd69f1dee98f7664bb00b580ce6a3e8bb233e53e03feda0139e75ba6bf9e" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="com.github.nextcloud" name="android-library" version="06af70eb66a18d5369f817a1c6ffc880908b7b69">
          <artifact name="android-library-06af70eb66a18d5369f817a1c6ffc880908b7b69.aar">
             <sha256 value="c6c70775d49d935e7691f43fee0ff51c2c0df03c041fd75da92cf1f0df1385a7" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -22403,6 +22421,14 @@
          </artifact>
          <artifact name="android-library-1bdcdd40eb.module">
             <sha256 value="e36ca21dec5c8da36d526c4f463b0f47cabe3aa7967f57463208f24ce128e3b8" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.github.nextcloud" name="android-library" version="1bf75c7574fc6a1669c9f31e62d3cefa1fa6208d">
+         <artifact name="android-library-1bf75c7574fc6a1669c9f31e62d3cefa1fa6208d.aar">
+            <sha256 value="6a0700b4a994be4c1b5678c50ff6f1445a48eec5c7416250e1a73f0615c9e700" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="android-library-1bf75c7574fc6a1669c9f31e62d3cefa1fa6208d.module">
+            <sha256 value="7ff03dc72228b7f84e1940b9c1efa72ecf89e86df4fd40f79cf1abd5a8f88618" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.github.nextcloud" name="android-library" version="1c847678482c739d0b92e27a445d2f5f168f7d33">
@@ -22731,6 +22757,14 @@
          </artifact>
          <artifact name="android-library-3e61a5e3ef7a2bb7b3182944922bdf95c6201d11.module">
             <sha256 value="14f4defbcd583fbb339f5296f96e5e54455d1855761c48385a6438c828a86488" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.github.nextcloud" name="android-library" version="3e6bf6f73a6fb62df1f3371cc77322fcfe3f8b36">
+         <artifact name="android-library-3e6bf6f73a6fb62df1f3371cc77322fcfe3f8b36.aar">
+            <sha256 value="a9af4ab30877bf94f4ceedfd3d1e26579128692c4edaff60942ab96d3411f1f3" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="android-library-3e6bf6f73a6fb62df1f3371cc77322fcfe3f8b36.module">
+            <sha256 value="dd6f6fcff1c5b3ba3085011442efc57d09e8ee85249c78959c45cd00a15e9b88" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.github.nextcloud" name="android-library" version="3ff8fea794d165afc1b3be698ad04bdee59e37c1">
@@ -23317,6 +23351,14 @@
             <sha256 value="f8978720f1a573657d8571bfdbc60fd5976bc6911ea41dec422ef63ef8421b46" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="com.github.nextcloud" name="android-library" version="9dcecebe70a576c4cc03e6999d00bfa840f76607">
+         <artifact name="android-library-9dcecebe70a576c4cc03e6999d00bfa840f76607.aar">
+            <sha256 value="76c8a0153d6dff20a4d32cffa1663069b5e3aec35934be1e099514be8ed6414a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="android-library-9dcecebe70a576c4cc03e6999d00bfa840f76607.module">
+            <sha256 value="1f16ac41cba4261b93a3e1c24103f94f5e8b6cb2533bf91367164e0eb77e244f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="com.github.nextcloud" name="android-library" version="9e3c0046d242d8395855772d1105cb0b9fdd9f1f">
          <artifact name="android-library-9e3c0046d242d8395855772d1105cb0b9fdd9f1f.aar">
             <sha256 value="8f6337f2494d67ae9732c57850172588b9bf87f4f2ca4aa74e5f8f79f1192928" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -23355,6 +23397,14 @@
          </artifact>
          <artifact name="android-library-a07602d104.module">
             <sha256 value="c310576fd498cdc27dbcbf15532d78cd3c9cca1e30708b7e23001b7d53633d15" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.github.nextcloud" name="android-library" version="a108b9d1547f38c682b640e294b7355828771c0a">
+         <artifact name="android-library-a108b9d1547f38c682b640e294b7355828771c0a.aar">
+            <sha256 value="889fa54e76f09d5df5ae9de123c0e599fbcf4289fe320e72832cf650bf276577" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="android-library-a108b9d1547f38c682b640e294b7355828771c0a.module">
+            <sha256 value="ed7e4e3695ef0ef3f26eda52570883d0cb6970eefd2c573b0ebe05c10505071d" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.github.nextcloud" name="android-library" version="a15346847d3f03c8b17932bc4acf2124a2f82b81">
@@ -23427,6 +23477,14 @@
          </artifact>
          <artifact name="android-library-ae91fdba4b.module">
             <sha256 value="ed27e48731e8be2cde6cac10b89e49529dfd91f8b719410505ca93bc6eed87a1" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.github.nextcloud" name="android-library" version="b1103fc42c">
+         <artifact name="android-library-b1103fc42c.aar">
+            <sha256 value="a9af4ab30877bf94f4ceedfd3d1e26579128692c4edaff60942ab96d3411f1f3" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="android-library-b1103fc42c.module">
+            <sha256 value="429ee877de621e66c2ba830612754fcbfa5dfad8ba6a07088c38e6d0b5ca668f" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.github.nextcloud" name="android-library" version="b14ecf0388338691b9442eb8535ebbf1b7b39495">
@@ -24088,6 +24146,22 @@
          </artifact>
          <artifact name="hwsecurity-ui-4.1.0-patch2.module">
             <sha256 value="8567749803d3d0a5c63fc5186992017f2dd3dff66ffd4140bd2b58ce0a176ef0" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.github.nextcloud-releases" name="android-openssl" version="3.5.10">
+         <artifact name="android-openssl-3.5.10.aar">
+            <sha256 value="a36267f604ac7dfb1bb23eade58591af81ce9c4dd3397e9009548b00977a661c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="android-openssl-3.5.10.pom">
+            <sha256 value="95e8f96940e1bff803d987265501e09bc859183acfbd165be77a7889d6aaf8c2" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.github.nextcloud-releases" name="android-openssl" version="3.5.10.1">
+         <artifact name="android-openssl-3.5.10.1.aar">
+            <sha256 value="e235bc928473e56683680b21a343ed1315d2c3d4b80153f8aca5b4aa6cb11b11" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+         <artifact name="android-openssl-3.5.10.1.pom">
+            <sha256 value="5ce164a6e61653479c4539874c0b26ba6db8bf36650c064513d6c1f38bd8021a" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.github.nextcloud-releases" name="android-openssl" version="3.5.6">
@@ -25171,6 +25245,11 @@
       <component group="com.github.spotbugs" name="com.github.spotbugs.gradle.plugin" version="6.5.13">
          <artifact name="com.github.spotbugs.gradle.plugin-6.5.13.pom">
             <sha256 value="5385235c3a2d55c037d1ea1a9b64f34dd752d8abbea80cbbec21be45cca54bff" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="com.github.spotbugs" name="com.github.spotbugs.gradle.plugin" version="6.5.15">
+         <artifact name="com.github.spotbugs.gradle.plugin-6.5.15.pom">
+            <sha256 value="186c3169efbeb50284f9e9bfd4d2ee2376bec09fb13f178f920052f9c425cefd" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.github.spotbugs" name="com.github.spotbugs.gradle.plugin" version="6.5.4">
@@ -27443,6 +27522,11 @@
          </artifact>
          <artifact name="symbol-processing-api-2.3.12.module">
             <sha256 value="99feed31146a0e8e6dae58281c26abcd266aaa4a98e98a74b4b3b1f6a8071290" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="com.google.devtools.ksp" name="symbol-processing-api" version="2.3.14">
+         <artifact name="symbol-processing-api-2.3.14.module">
+            <sha256 value="43b713498d56f80245a5ea88cad37929d1a28efd954da568ef4acd4da2cc91c8" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="com.google.devtools.ksp" name="symbol-processing-api" version="2.3.3">
@@ -35694,6 +35778,11 @@
             <sha256 value="a79dd002fb038183ff286a2635be2e68c103b87e0e64717d8d44bfd017fd33ea" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.gradle.kotlin.kotlin-dsl" name="org.gradle.kotlin.kotlin-dsl.gradle.plugin" version="6.7.13">
+         <artifact name="org.gradle.kotlin.kotlin-dsl.gradle.plugin-6.7.13.pom">
+            <sha256 value="770d3e472164cfbdb5f8f8a6cd008b07e8c25f484ed7d3bd823b57ae5a4252da" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="org.greenrobot" name="eventbus" version="3.3.1">
          <artifact name="eventbus-3.3.1.aar">
             <sha256 value="c9385f4a570f8b2ef6f8f752690077ed538c358fd4755032ab80501755838f11" origin="Generated by Gradle"/>
@@ -38401,6 +38490,11 @@
          </artifact>
          <artifact name="kotlin-gradle-plugins-bom-2.4.20.pom">
             <sha256 value="70b071dc4074995076c97c749792ebcff69f10e636d1e2f2c68de0de023e0239" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains.kotlin" name="kotlin-gradle-plugins-bom" version="2.4.21">
+         <artifact name="kotlin-gradle-plugins-bom-2.4.21.pom">
+            <sha256 value="624c0c869b3fcf1665afec9c5c51a807be0a8c983931ebb188548ddcdb055780" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-klib-abi-reader" version="2.3.0">
@@ -41223,6 +41317,11 @@
             <sha256 value="2fbd59de548dddb09828ed39521bde9ef3c1c05368d70c4be22f335c7c2b6825" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
+      <component group="org.jetbrains.kotlin.plugin.compose" name="org.jetbrains.kotlin.plugin.compose.gradle.plugin" version="2.5.0">
+         <artifact name="org.jetbrains.kotlin.plugin.compose.gradle.plugin-2.5.0.pom">
+            <sha256 value="8d53baa599068bbb48ce30a7cb7ccf869274e62e103d75cdb1a0cb8f3c2dbad7" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
       <component group="org.jetbrains.kotlin.plugin.parcelize" name="org.jetbrains.kotlin.plugin.parcelize.gradle.plugin" version="2.2.20">
          <artifact name="org.jetbrains.kotlin.plugin.parcelize.gradle.plugin-2.2.20.pom">
             <sha256 value="c8c59883a937225b7f55d3b2a7379d4843a907d0604e39545d23ec844986a175" origin="Generated by Gradle" reason="Artifact is not signed"/>
@@ -41266,6 +41365,11 @@
       <component group="org.jetbrains.kotlin.plugin.parcelize" name="org.jetbrains.kotlin.plugin.parcelize.gradle.plugin" version="2.4.21">
          <artifact name="org.jetbrains.kotlin.plugin.parcelize.gradle.plugin-2.4.21.pom">
             <sha256 value="fac0c777abf96a35248cf4efdce6852d33e5d10def9490c30ec6af4b272b0f5a" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains.kotlin.plugin.parcelize" name="org.jetbrains.kotlin.plugin.parcelize.gradle.plugin" version="2.5.0">
+         <artifact name="org.jetbrains.kotlin.plugin.parcelize.gradle.plugin-2.5.0.pom">
+            <sha256 value="353d67f8d56159b138316280452dce541900c6b3db15c62c52bb0d1b393d1c80" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin.plugin.serialization" name="org.jetbrains.kotlin.plugin.serialization.gradle.plugin" version="2.2.20">
@@ -41315,6 +41419,11 @@
       <component group="org.jetbrains.kotlin.plugin.serialization" name="org.jetbrains.kotlin.plugin.serialization.gradle.plugin" version="2.4.21">
          <artifact name="org.jetbrains.kotlin.plugin.serialization.gradle.plugin-2.4.21.pom">
             <sha256 value="8d8de0fa5dd4025c36ab151512638b34111846eac21942c1be19201ffe3ebcf9" origin="Generated by Gradle" reason="Artifact is not signed"/>
+         </artifact>
+      </component>
+      <component group="org.jetbrains.kotlin.plugin.serialization" name="org.jetbrains.kotlin.plugin.serialization.gradle.plugin" version="2.5.0">
+         <artifact name="org.jetbrains.kotlin.plugin.serialization.gradle.plugin-2.5.0.pom">
+            <sha256 value="2fb4961597a0df10fefec4a01a300c0de8311261e53fc01f4a8c8ac760218076" origin="Generated by Gradle" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlinx" name="atomicfu" version="0.16.1">
@@ -42087,38 +42196,6 @@
             <sha256 value="0ab6f6a4022bee7d0e5c942073d9859bceb5b33377eb2854ed0798fa0f38a339" origin="Generated by Gradle"/>
          </artifact>
       </component>
-      <component group="org.json" name="json" version="20230618">
-         <artifact name="json-20230618.jar">
-            <sha256 value="7004007a9fd87fe1d86f673b472c0372e5bc50bacb724c029a6112d7c4b4a640" origin="Generated by Gradle"/>
-         </artifact>
-         <artifact name="json-20230618.pom">
-            <sha256 value="0a6553e6b44f6148b5a99bbbab5332b9dc439e0757a589e2419060bdfb02fcea" origin="Generated by Gradle"/>
-         </artifact>
-      </component>
-      <component group="org.json" name="json" version="20240303">
-         <artifact name="json-20240303.jar">
-            <sha256 value="3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed" origin="Generated by Gradle"/>
-         </artifact>
-         <artifact name="json-20240303.pom">
-            <sha256 value="994baf5d89bf4caa5ce968e4c4eab135c8f9783ecf4d2b7b0e9d1c8a4ddf1e4f" origin="Generated by Gradle"/>
-         </artifact>
-      </component>
-      <component group="org.json" name="json" version="20250107">
-         <artifact name="json-20250107.jar">
-            <sha256 value="85d4c1ab192d3117fd02c7fff1ec0fe63ade45cf56def7fe950ef060cf06e99f" origin="Generated by Gradle"/>
-         </artifact>
-         <artifact name="json-20250107.pom">
-            <sha256 value="a61fbcee36de5cc01bed930462c78bc04bc16410b01d9b5f10006af14a11bc56" origin="Generated by Gradle"/>
-         </artifact>
-      </component>
-      <component group="org.json" name="json" version="20250517">
-         <artifact name="json-20250517.jar">
-            <sha256 value="3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796" origin="Generated by Gradle"/>
-         </artifact>
-         <artifact name="json-20250517.pom">
-            <sha256 value="71a1fb86a2b05537a3cfc1c87db42d036efdbbfc7e9c349b635d21ac1fa876a7" origin="Generated by Gradle"/>
-         </artifact>
-      </component>
       <component group="org.json4s" name="json4s-ast_2.12" version="3.6.11">
          <artifact name="json4s-ast_2.12-3.6.11.jar">
             <sha256 value="fc7f0e7db13eb1d4ba1f7218f2865b756719ee949b6cd91feea6d609e6cf7410" origin="Generated by Gradle"/>
@@ -42375,6 +42452,11 @@
       <component group="org.junit" name="junit-bom" version="5.14.2">
          <artifact name="junit-bom-5.14.2.pom">
             <sha256 value="ed2dcc7855bd460bccc93a1bf0c962e63b566ff7d8f1ded0f1f2593ba8183aaf" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.junit" name="junit-bom" version="5.14.3">
+         <artifact name="junit-bom-5.14.3.pom">
+            <sha256 value="08a02856e487c9357f9b29e38745f8ae805848111e72d15aad0352338f1632e1" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.junit" name="junit-bom" version="5.7.1">
@@ -43346,6 +43428,11 @@
             <sha256 value="e14a9ab180f60247f347de369b7a44ccd591d0c47f4d96bc644056c4f83b51a0" origin="Generated by Gradle"/>
          </artifact>
       </component>
+      <component group="org.slf4j" name="slf4j-bom" version="2.0.20">
+         <artifact name="slf4j-bom-2.0.20.pom">
+            <sha256 value="351a3d34f0886942268efcf291708c48dfadce7f2643837efdb4a6954d4e6c62" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
       <component group="org.slf4j" name="slf4j-bom" version="2.0.9">
          <artifact name="slf4j-bom-2.0.9.pom">
             <sha256 value="eaef4584807d812c6a0b6cf839d5e47f50c754327719b9ce081e271d15da6243" origin="Generated by Gradle"/>
@@ -43409,6 +43496,11 @@
       <component group="org.slf4j" name="slf4j-parent" version="2.0.19">
          <artifact name="slf4j-parent-2.0.19.pom">
             <sha256 value="452831ef96fbebe64d855dd5c98ec6086d7478a9e568422c8343c6da00b2750d" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="org.slf4j" name="slf4j-parent" version="2.0.20">
+         <artifact name="slf4j-parent-2.0.20.pom">
+            <sha256 value="d931cf99cfd3554d322809df03c43ef897082cd480d6ff91b44d8f067ca324c8" origin="Generated by Gradle"/>
          </artifact>
       </component>
       <component group="org.slf4j" name="slf4j-parent" version="2.0.7">
@@ -43612,6 +43704,14 @@
          </artifact>
          <artifact name="android-gif-drawable-1.2.32.module">
             <sha256 value="7c5ae78d2ee681483867cdda8a2938817cc0934545f03bf8c4b4620751602339" origin="Generated by Gradle"/>
+         </artifact>
+      </component>
+      <component group="pl.droidsonroids.gif" name="android-gif-drawable" version="1.2.33">
+         <artifact name="android-gif-drawable-1.2.33.aar">
+            <sha256 value="bd802ef70b82ceba28a22843caea1ef47a80fd26a3ab8643a4d8574b9cea3d61" origin="Generated by Gradle" reason="A key couldn't be downloaded"/>
+         </artifact>
+         <artifact name="android-gif-drawable-1.2.33.module">
+            <sha256 value="bb4572c853047f1d7376c8398ab10217e84798498bad5f6e9759f7dc674c7cee" origin="Generated by Gradle" reason="A key couldn't be downloaded"/>
          </artifact>
       </component>
       <component group="tools.fastlane" name="screengrab" version="2.1.1">
