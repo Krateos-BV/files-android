@@ -48,6 +48,3 @@ ui/fragment/NotificationsFragmentIT\.kt\|"(Help improve Nextcloud|Do you want to
 
 # Upstream task-app description text in a fixture app list.
 "Sync tasks from various devices with your Nextcloud and edit them online\."
-
-# A public-link fixture on an upstream test host, with an /owncloud/ path.
-"https://nextcloud\.localhost/owncloud/[0-9a-z]+"

@@ -31,9 +31,11 @@ import com.nextcloud.utils.extensions.isUserCancellation
 import com.nextcloud.utils.extensions.toFile
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ForegroundServiceType
-import com.owncloud.android.datamodel.SyncedFolder
-import com.owncloud.android.datamodel.SyncedFolderProvider
-import com.owncloud.android.datamodel.ThumbnailsCacheManager
+import com.owncloud.android.datamodel.AutoUploadFolder
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
+import com.owncloud.android.datamodel.OCFile
+import com.nextcloud.utils.thumbnail.job.LocalFileThumbnailCreator
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager.UploadStatus
 import com.owncloud.android.db.OCUpload
@@ -68,7 +70,7 @@ class FileUploadWorker(
     private val backgroundJobManager: BackgroundJobManager,
     val preferences: AppPreferences,
     val filesystemRepository: FileSystemRepository,
-    val syncedFolderProvider: SyncedFolderProvider,
+    val syncedFolderProvider: AutoUploadFolderProvider,
     val context: Context,
     val uploadFileOperationFactory: UploadFileOperationFactory,
     params: WorkerParameters
@@ -131,6 +133,10 @@ class FileUploadWorker(
 
         fun isUploading(remotePath: String?, accountName: String?): Boolean = activeOperations.values.any {
             it.remotePath == remotePath && it.user.accountName == accountName
+        }
+
+        fun isUnlockingFolder(folder: OCFile): Boolean = activeOperations.values.any {
+            it.unlockingFolder?.fileId == folder.fileId
         }
 
         /**
@@ -328,7 +334,7 @@ class FileUploadWorker(
             }
 
             fileUploadEventBroadcaster.sendUploadEnqueued(context)
-            val operation = uploadFileOperationFactory.create(context, upload, this@FileUploadWorker)
+            val operation = uploadFileOperationFactory.create(context, upload, this@FileUploadWorker, user = user)
             activeOperations[upload.uploadId] = operation
 
             val currentIndex = (index + 1)
@@ -340,10 +346,13 @@ class FileUploadWorker(
                 totalUploadSize = totalUploadSize
             )
 
-            val result = withContext(Dispatchers.IO) {
-                upload(operation, user, client)
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    upload(operation, user, client)
+                }
+            } finally {
+                activeOperations.remove(upload.uploadId)
             }
-            activeOperations.remove(upload.uploadId)
 
             // check quota first
             if (result.code == ResultCode.QUOTA_EXCEEDED) {
@@ -388,7 +397,7 @@ class FileUploadWorker(
     suspend fun isBelongToAnySyncedFolder(
         upload: OCUpload,
         syncFolderHelper: SyncFolderHelper,
-        syncedFolders: List<SyncedFolder>
+        syncedFolders: List<AutoUploadFolder>
     ): Boolean {
         if (!filesystemRepository.isBelongToAnyAutoFolder(upload.localPath)) return false
 
@@ -443,16 +452,14 @@ class FileUploadWorker(
         var result: RemoteOperationResult<Any?>
 
         try {
-            val storageManager = operation.storageManager
             fileUploadEventBroadcaster.sendUploadStarted(operation, context)
             result = operation.execute(client)
 
             // only generate a thumbnail if the upload actually succeeded
             if (result.isSuccess) {
-                val task = ThumbnailsCacheManager.ThumbnailGenerationTask(storageManager, user)
                 val file = File(operation.originalStoragePath)
                 val remoteId: String? = operation.file.remoteId
-                task.execute(ThumbnailsCacheManager.ThumbnailGenerationTaskObject(file, remoteId))
+                ThumbnailGenerationJob(context, LocalFileThumbnailCreator(remoteId)).execute(file)
             }
         } catch (e: Exception) {
             Log_OC.e(TAG, "Error uploading", e)

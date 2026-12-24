@@ -124,6 +124,7 @@ class AccountRemovalDialog :
      * Get value of `drop-account` capability.
      */
     private fun hasDropAccount(): Boolean {
+        val user = user ?: return false
         val capability = FileDataStorageManager(user, context?.contentResolver).getCapability(user)
         return capability.dropAccount.isTrue
     }
@@ -173,6 +174,7 @@ class AccountRemovalDialog :
     override fun shouldCallGeneratedCallback(tag: String?, callContext: Any?): Boolean = binding.userIcon.tag == tag
 
     companion object {
+        const val TAG = "dialog"
         private const val KEY_USER = "USER"
         private const val DROP_ACCOUNT_URI = "/settings/user/drop_account"
 
