@@ -25,6 +25,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.utils.SnackbarUtil
+import com.nextcloud.utils.extensions.fileNameFor
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getTypedActivity
 import com.nextcloud.utils.fileNameValidator.FileNameValidator
@@ -248,13 +249,8 @@ class ChooseRichDocumentsTemplateDialogFragment :
                 SnackbarUtil.show(binding.list, R.string.enter_filename)
 
             is FilenameState.Valid -> {
-                val name = fileNameText
-                val path = parentFolder?.remotePath + name
-                if (!name.endsWith(selectedTemplate.extension)) {
-                    createFromTemplate(selectedTemplate, path + DOT + selectedTemplate.extension)
-                } else {
-                    createFromTemplate(selectedTemplate, path)
-                }
+                val path = parentFolder?.remotePath + selectedTemplate.fileNameFor(fileNameText)
+                createFromTemplate(selectedTemplate, path)
             }
 
             else -> Unit
@@ -306,6 +302,9 @@ class ChooseRichDocumentsTemplateDialogFragment :
 
         return when {
             errorMessage != null -> FilenameState.Invalid(errorMessage)
+
+            FileNameValidator.isFileNameAlreadyExist(selectedTemplate.fileNameFor(name), fileNames) ->
+                FilenameState.Invalid(getString(R.string.file_already_exists))
 
             name.equals(DOT + selectedTemplate.extension, ignoreCase = true) ->
                 FilenameState.JustExtension(getString(R.string.filename_empty))
