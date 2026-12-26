@@ -18,6 +18,8 @@ BUILD = "app/build.gradle.kts"
 WORKFLOW = ".github/workflows/check.yml"
 CODE = "app/src/main/java/Main.kt"
 RELEASES = "refs/tags/upstream-release"
+DATABASE = "app/src/main/java/TalkDatabase.kt"
+CONSTANT = "app/src/main/java/ProviderMeta.java"
 
 
 def resources(**strings):
@@ -44,6 +46,8 @@ class SyncMergeTest(unittest.TestCase):
             WORKFLOW: "name: upstream\n",
             CODE: "val a = 1\n",
             "app/schemas/db/1.json": "{}\n",
+            DATABASE: "@Database(\n    version = 1,\n)\n",
+            CONSTANT: "int DB_VERSION = 1;\n",
         })
         self.git("tag", "upstream-release/1.0.0")
         self.git("branch", "upstream")
@@ -121,6 +125,21 @@ class SyncMergeTest(unittest.TestCase):
         self.assertEqual(CLEAN, code)
         self.assertEqual(safe, report["target"])
         self.assertEqual(unsafe, report["capped"]["commit"])
+
+    def test_stops_before_a_version_bump_without_schema_file(self):
+        for path, content in ((DATABASE, "@Database(version = 2)\n"), (CONSTANT, "int DB_VERSION = 2;\n")):
+            with self.subTest(path=path):
+                self.git("branch", "-f", "upstream", "main")
+                safe = self.on("upstream", {CODE: f"// {path}\n"})
+                unsafe = self.on("upstream", {path: content})
+                report = self.sync()[1]
+                self.assertEqual(safe, report["target"])
+                self.assertEqual(unsafe, report["capped"]["commit"])
+
+    def test_a_version_the_fork_already_has_does_not_stop(self):
+        self.on("main", {DATABASE: "@Database(version = 2)\n"})
+        self.on("upstream", {DATABASE: "@Database(version = 2) // same\n", CODE: "val a = 3\n"})
+        self.assertIsNone(self.sync()[1]["capped"])
 
     def test_takes_a_schema_once_a_release_has_it(self):
         unsafe = self.on("upstream", {"app/schemas/db/2.json": "{}\n"})
