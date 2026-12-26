@@ -29,7 +29,7 @@ import com.nextcloud.client.di.AppComponent
 import com.nextcloud.client.di.DaggerAppComponent
 import com.nextcloud.client.errorhandling.ExceptionHandler
 import com.nextcloud.client.jobs.BackgroundJobManager
-import com.nextcloud.client.logger.LegacyLoggerAdapter
+import com.nextcloud.client.logger.LogAdapterSelector
 import com.nextcloud.client.logger.Logger
 import com.nextcloud.client.migrations.AutoUploadEntriesMigration
 import com.nextcloud.client.migrations.MigrationsManager
@@ -198,7 +198,7 @@ open class MainApp :
         OwnCloudClientManagerFactory.setUserAgent(userAgent)
         initProxy()
         ThumbnailsCacheManager.initDiskCacheAsync()
-        enableFileLoggingIfAllowed()
+        configureLogging()
         disableDeathOnFileUriExposure()
 
         Log_OC.d(TAG, "scheduleContentObserverJob, called")
@@ -352,12 +352,9 @@ open class MainApp :
         )
     }
 
-    private fun enableFileLoggingIfAllowed() {
-        if (!MDMConfig.isLogEnabled(this)) {
-            return
-        }
-
-        Log_OC.setLoggerImplementation(LegacyLoggerAdapter(logger))
+    private fun configureLogging() {
+        val adapter = LogAdapterSelector.select(MDMConfig.isLogEnabled(this), BuildConfig.DEBUG, logger) ?: return
+        Log_OC.setLoggerImplementation(adapter)
         Log_OC.d(DEBUG_TAG, "start logging")
     }
 
