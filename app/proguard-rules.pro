@@ -4,6 +4,11 @@
 -keepattributes Signature, InnerClasses, EnclosingMethod, *Annotation*, SourceFile, LineNumberTable
 -renamesourcefileattribute SourceFile
 
+# android-library logs the server response body of failed encrypted-metadata uploads here, bypassing Log_OC.
+-assumenosideeffects class android.util.Log {
+    public static int e(java.lang.String, java.lang.String, java.lang.Throwable);
+}
+
 # This app is the single sign-on provider for Xenia Notes and Xenia Talk: the request, response and
 # exception classes are deserialized by class name in the other apps.
 -keep class com.nextcloud.android.sso.** { *; }
