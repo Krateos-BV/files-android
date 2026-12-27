@@ -44,7 +44,7 @@ import com.owncloud.android.databinding.FileActionsBottomSheetBinding
 import com.owncloud.android.databinding.FileActionsBottomSheetItemBinding
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.lib.resources.files.model.FileLockType
 import com.owncloud.android.ui.activity.ComponentsGetter
 import com.nextcloud.utils.thumbnail.ThumbnailGenerator
@@ -68,7 +68,7 @@ class FileActionsBottomSheet :
     lateinit var storageManager: FileDataStorageManager
 
     @Inject
-    lateinit var syncedFolderProvider: SyncedFolderProvider
+    lateinit var syncedFolderProvider: AutoUploadFolderProvider
 
     @Inject
     lateinit var thumbnailGenerator: ThumbnailGenerator
@@ -124,10 +124,7 @@ class FileActionsBottomSheet :
         when (state) {
             is FileActionsViewModel.UiState.LoadedForSingleFile -> {
                 loadFileThumbnail(state.titleFile)
-                if (state.lockInfo != null) {
-                    displayLockInfo(state.lockInfo)
-                }
-                displayActions(state.titleFile, state.actions)
+                displayActions(state.titleFile, state.actions, state.lockInfo)
                 displayTitle(state.titleFile)
             }
 
@@ -203,10 +200,16 @@ class FileActionsBottomSheet :
         }
     }
 
-    private fun displayActions(file: OCFile?, actions: List<FileAction>) {
+    private fun displayActions(
+        file: OCFile?,
+        actions: List<FileAction>,
+        lockInfo: FileActionsViewModel.LockInfo? = null
+    ) {
         if (binding.fileActionsList.isNotEmpty()) {
             return
         }
+
+        lockInfo?.let(::displayLockInfo)
 
         actions.forEach { action ->
             val view = inflateActionView(action)

@@ -18,7 +18,6 @@ import android.util.Pair;
 import com.nextcloud.client.account.User;
 import com.nextcloud.utils.e2ee.E2ECounterHelper;
 import com.nextcloud.utils.e2ee.E2EVersionHelper;
-import com.nextcloud.utils.extensions.FileDataStorageManagerExtensionsKt;
 import com.nextcloud.utils.extensions.OCFileExtensionsKt;
 import com.owncloud.android.datamodel.ArbitraryDataProvider;
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl;
@@ -52,7 +51,6 @@ import androidx.annotation.NonNull;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 import static com.owncloud.android.datamodel.OCFile.PATH_SEPARATOR;
-import static com.owncloud.android.datamodel.OCFile.ROOT_PATH;
 
 /**
  * Access to remote operation performing the creation of a new folder in the ownCloud server. Save the new folder in
@@ -131,7 +129,7 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
     private RemoteOperationResult encryptedCreateV1(OCFile parent, OwnCloudClient client) {
         ArbitraryDataProvider arbitraryDataProvider = new ArbitraryDataProviderImpl(context);
         String privateKey = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.PRIVATE_KEY);
-        String publicKey = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.PUBLIC_KEY);
+        String certificate = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.CERTIFICATE);
 
         String token = null;
         Boolean metadataExists;
@@ -150,7 +148,7 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
             Pair<Boolean, DecryptedFolderMetadataFileV1> metadataPair = EncryptionUtils.retrieveMetadataV1(parent,
                                                                                                            client,
                                                                                                            privateKey,
-                                                                                                           publicKey,
+                                                                                                           certificate,
                                                                                                            arbitraryDataProvider,
                                                                                                            user,
                                                                                                            e2eeVersion);
@@ -176,12 +174,12 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
                 // update metadata
                 metadata.getFiles().put(encryptedFileName, createDecryptedFile(filename));
 
-                EncryptedFolderMetadataFileV1 encryptedFolderMetadata = EncryptionUtils.encryptFolderMetadata(metadata,
-                                                                                                              publicKey,
-                                                                                                              parent.getLocalId(),
-                                                                                                              user,
-                                                                                                              arbitraryDataProvider
-                                                                                                             );
+                EncryptedFolderMetadataFileV1 encryptedFolderMetadata = EncryptionUtils.encryptFolderMetadata(
+                    metadata,
+                    certificate,
+                    parent.getLocalId(),
+                    user,
+                    arbitraryDataProvider);
                 String serializedFolderMetadata = EncryptionUtils.serializeJSON(encryptedFolderMetadata);
 
                 final var e2eeVersionAsObject = getStorageManager().getE2EEVersionObject(user);
@@ -556,7 +554,7 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
      * Save new directory in local database.
      */
     private void saveFolderInDB() {
-        FileDataStorageManagerExtensionsKt.createDirectoryTree(getStorageManager(), remotePath, createdRemoteFolder);
+        getStorageManager().createDirectoryTree(remotePath, createdRemoteFolder);
     }
 
     public String getRemotePath() {

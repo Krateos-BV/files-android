@@ -90,8 +90,6 @@ open class FolderPickerActivity :
             folderPickerBinding = FilesFolderPickerBinding.inflate(layoutInflater)
             setContentView(folderPickerBinding.root)
         }
-
-        OCFileListFragment.isMultipleFileSelectedForCopyOrMove = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -114,11 +112,6 @@ open class FolderPickerActivity :
         handleBackPress()
     }
 
-    override fun onDestroy() {
-        OCFileListFragment.isMultipleFileSelectedForCopyOrMove = false
-        super.onDestroy()
-    }
-
     private fun setupActionBar() {
         findViewById<View>(R.id.sort_list_button_group).visibility =
             View.VISIBLE
@@ -132,7 +125,7 @@ open class FolderPickerActivity :
         if (action != null && action == CHOOSE_LOCATION) {
             setupUIForChooseButton()
         } else {
-            captionText = themeUtils.getDefaultDisplayNameForRootFolder(this)
+            captionText = serverBranding.getDefaultDisplayNameForRootFolder()
         }
     }
 
@@ -191,7 +184,7 @@ open class FolderPickerActivity :
             folder = file
         }
 
-        listOfFilesFragment?.listDirectory(folder, false)
+        listOfFilesFragment?.listDirectory(folder)
         startSyncFolderOperation(folder, false)
         updateUiElements()
     }
@@ -360,13 +353,13 @@ open class FolderPickerActivity :
         }
 
     private fun refreshListOfFilesFragment(directory: OCFile?) {
-        listOfFilesFragment?.listDirectory(directory, false)
+        listOfFilesFragment?.listDirectory(directory)
     }
 
     fun browseToRoot() {
         listOfFilesFragment?.let {
             val root = storageManager.getFileByEncryptedRemotePath(OCFile.ROOT_PATH)
-            it.listDirectory(root, false)
+            it.listDirectory(root)
             file = it.currentFile
             updateUiElements()
             startSyncFolderOperation(root, false)
@@ -519,8 +512,8 @@ open class FolderPickerActivity :
      */
     private fun onCreateFolderOperationFinish(operation: CreateFolderOperation, result: RemoteOperationResult<*>) {
         if (result.isSuccess) {
-            val fileListFragment = listOfFilesFragment
-            fileListFragment?.onItemClicked(storageManager.getFileByPath(operation.remotePath))
+            val createdFolder = storageManager.getFileByPath(operation.remotePath) ?: return
+            listOfFilesFragment?.onItemClicked(createdFolder)
         } else {
             try {
                 SnackbarUtil.show(
@@ -590,7 +583,7 @@ open class FolderPickerActivity :
                             currentFile = currentDir
                         }
                         if (currentDir.remotePath == syncFolderRemotePath) {
-                            listOfFilesFragment?.listDirectory(currentDir, false)
+                            listOfFilesFragment?.listDirectory(currentDir)
                         }
                         file = currentFile
                     }

@@ -21,7 +21,7 @@ import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.resources.files.model.FileLockType
 import com.owncloud.android.lib.resources.status.CapabilityBooleanType
 import com.owncloud.android.lib.resources.status.OCCapability
-import com.owncloud.android.services.OperationsService
+import com.owncloud.android.services.OperationsServiceBinder
 import com.owncloud.android.ui.activity.ComponentsGetter
 import com.owncloud.android.utils.MimeType
 import io.mockk.MockKAnnotations
@@ -48,7 +48,7 @@ class FileMenuFilterIT : AbstractIT() {
     private lateinit var mockFileUploaderBinder: FileUploadHelper
 
     @MockK
-    private lateinit var mockOperationsServiceBinder: OperationsService.OperationsServiceBinder
+    private lateinit var mockOperationsServiceBinder: OperationsServiceBinder
 
     @MockK
     private lateinit var mockArbitraryDataProvider: ArbitraryDataProvider
@@ -91,7 +91,9 @@ class FileMenuFilterIT : AbstractIT() {
             filesLockingVersion = "1.0"
         }
 
-        val file = OCFile("/foo.md")
+        val file = OCFile("/foo.md").apply {
+            permissions = FULL_PERMISSIONS
+        }
 
         testLockingVisibilities(
             capability,
@@ -176,7 +178,7 @@ class FileMenuFilterIT : AbstractIT() {
         launchActivity<TestActivity>().use {
             it.onActivity { activity ->
                 val filterFactory =
-                    FileMenuFilter.Factory(mockStorageManager, activity, editorUtils)
+                    FileMenuFilterFactory(mockStorageManager, activity, editorUtils)
 
                 var sut = filterFactory.newInstance(encryptedFolder, mockComponentsGetter, true, user)
                 var toHide = sut.getToHide(false)
@@ -234,7 +236,7 @@ class FileMenuFilterIT : AbstractIT() {
         launchActivity<TestActivity>().use {
             it.onActivity { activity ->
                 val filterFactory =
-                    FileMenuFilter.Factory(mockStorageManager, activity, editorUtils)
+                    FileMenuFilterFactory(mockStorageManager, activity, editorUtils)
 
                 var sut = filterFactory.newInstance(encryptedVideo, mockComponentsGetter, true, user)
                 var toHide = sut.getToHide(false)
@@ -259,7 +261,7 @@ class FileMenuFilterIT : AbstractIT() {
 
         launchActivity<TestActivity>().use {
             it.onActivity { activity ->
-                val filterFactory = FileMenuFilter.Factory(mockStorageManager, activity, editorUtils)
+                val filterFactory = FileMenuFilterFactory(mockStorageManager, activity, editorUtils)
 
                 val files = listOf(OCFile("/foo.bin"), OCFile("/bar.bin"), OCFile("/baz.bin"))
 
@@ -298,7 +300,7 @@ class FileMenuFilterIT : AbstractIT() {
 
         launchActivity<TestActivity>().use {
             it.onActivity { activity ->
-                val filterFactory = FileMenuFilter.Factory(mockStorageManager, activity, editorUtils)
+                val filterFactory = FileMenuFilterFactory(mockStorageManager, activity, editorUtils)
 
                 val files = listOf(OCFile("/foo.bin"), OCFile("/bar.bin"), OCFile("/baz.bin"))
 
@@ -344,7 +346,7 @@ class FileMenuFilterIT : AbstractIT() {
 
         launchActivity<TestActivity>().use {
             it.onActivity { activity ->
-                val filterFactory = FileMenuFilter.Factory(mockStorageManager, activity, editorUtils)
+                val filterFactory = FileMenuFilterFactory(mockStorageManager, activity, editorUtils)
 
                 val downloadedToHide = filterFactory
                     .newInstance(downloadedFile, mockComponentsGetter, true, user)
@@ -376,7 +378,7 @@ class FileMenuFilterIT : AbstractIT() {
 
         launchActivity<TestActivity>().use {
             it.onActivity { activity ->
-                val filterFactory = FileMenuFilter.Factory(mockStorageManager, activity, editorUtils)
+                val filterFactory = FileMenuFilterFactory(mockStorageManager, activity, editorUtils)
 
                 val toHide = filterFactory
                     .newInstance(file, mockComponentsGetter, true, user)
@@ -403,7 +405,7 @@ class FileMenuFilterIT : AbstractIT() {
 
         launchActivity<TestActivity>().use {
             it.onActivity { activity ->
-                val filterFactory = FileMenuFilter.Factory(mockStorageManager, activity, editorUtils)
+                val filterFactory = FileMenuFilterFactory(mockStorageManager, activity, editorUtils)
 
                 val toHide = filterFactory
                     .newInstance(file, mockComponentsGetter, true, user)
@@ -433,7 +435,7 @@ class FileMenuFilterIT : AbstractIT() {
         launchActivity<TestActivity>().use {
             it.onActivity { activity ->
                 val filterFactory =
-                    FileMenuFilter.Factory(mockStorageManager, activity, editorUtils)
+                    FileMenuFilterFactory(mockStorageManager, activity, editorUtils)
                 val sut = filterFactory.newInstance(file, mockComponentsGetter, true, user)
 
                 val toHide = sut.getToHide(false)

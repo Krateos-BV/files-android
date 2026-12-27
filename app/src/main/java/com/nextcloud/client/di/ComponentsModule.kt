@@ -22,6 +22,7 @@ import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.client.logger.ui.LogsActivity
 import com.nextcloud.client.logger.ui.LogsViewModel
 import com.nextcloud.client.migrations.Migrations
+import com.nextcloud.client.notifications.action.NotificationActionReceiver
 import com.nextcloud.client.onboarding.FirstRunActivity
 import com.nextcloud.client.onboarding.WhatsNewActivity
 import com.nextcloud.client.widget.DashboardWidgetConfigurationActivity
@@ -61,23 +62,22 @@ import com.owncloud.android.ui.activity.FileActivity
 import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.activity.FilePickerActivity
 import com.owncloud.android.ui.activity.FolderPickerActivity
-import com.owncloud.android.ui.activity.InternalTwoWaySyncActivity
 import com.owncloud.android.ui.activity.ManageAccountsActivity
 import com.owncloud.android.ui.activity.ManageSpaceActivity
 import com.owncloud.android.ui.activity.PassCodeActivity
 import com.owncloud.android.ui.activity.ReceiveExternalFilesActivity
-import com.owncloud.android.ui.activity.ReceiveExternalFilesActivity.DialogInputUploadFilename
 import com.owncloud.android.ui.activity.RequestCredentialsActivity
 import com.owncloud.android.ui.activity.RichDocumentsEditorWebView
 import com.owncloud.android.ui.activity.SettingsActivity
+import com.owncloud.android.ui.activity.settings.SettingsFragment
 import com.owncloud.android.ui.activity.ShareActivity
 import com.owncloud.android.ui.activity.SsoGrantPermissionActivity
 import com.owncloud.android.ui.activity.TextEditorWebView
 import com.owncloud.android.ui.activity.ToolbarActivity
 import com.owncloud.android.ui.activity.UploadFilesActivity
-import com.owncloud.android.ui.activity.UserInfoActivity
 import com.owncloud.android.ui.dialog.AccountRemovalDialog
 import com.owncloud.android.ui.dialog.AppPassCodeDialog
+import com.owncloud.android.ui.dialog.AutoUploadPreferenceDialogFragment
 import com.owncloud.android.ui.dialog.ChooseRichDocumentsTemplateDialogFragment
 import com.owncloud.android.ui.dialog.ChooseTemplateDialogFragment
 import com.owncloud.android.ui.dialog.ConfirmationDialogFragment
@@ -88,6 +88,8 @@ import com.owncloud.android.ui.dialog.IndeterminateProgressDialog
 import com.owncloud.android.ui.dialog.LoadingDialog
 import com.owncloud.android.ui.dialog.LocalStoragePathPickerDialogFragment
 import com.owncloud.android.ui.dialog.MultipleAccountsDialog
+import com.owncloud.android.ui.dialog.ReceiveExternalFilesInputDialog
+import com.owncloud.android.ui.dialog.ReceiveExternalFilesNoAccountDialog
 import com.owncloud.android.ui.dialog.RemoveFilesDialogFragment
 import com.owncloud.android.ui.dialog.RenameFileDialogFragment
 import com.owncloud.android.ui.dialog.SendFilesDialog
@@ -97,7 +99,6 @@ import com.owncloud.android.ui.dialog.SortingOrderDialogFragment
 import com.owncloud.android.ui.dialog.SslUntrustedCertDialog
 import com.owncloud.android.ui.dialog.StoragePermissionDialogFragment
 import com.owncloud.android.ui.dialog.SyncFileNotEnoughSpaceDialogFragment
-import com.owncloud.android.ui.dialog.SyncedFolderPreferencesDialogFragment
 import com.owncloud.android.ui.dialog.TermsOfServiceDialog
 import com.owncloud.android.ui.dialog.ThemeSelectionDialog
 import com.owncloud.android.ui.dialog.conflict.ConflictsResolveDialog
@@ -122,10 +123,12 @@ import com.owncloud.android.ui.fragment.albums.bottomsheet.AlbumSharingBottomShe
 import com.owncloud.android.ui.fragment.community.CommunityFragment
 import com.owncloud.android.ui.fragment.contactsbackup.BackupFragment
 import com.owncloud.android.ui.fragment.contactsbackup.BackupListFragment
+import com.owncloud.android.ui.fragment.internalTwoWaySync.InternalTwoWaySyncFragment
 import com.owncloud.android.ui.fragment.localfilelist.LocalFileListFragment
 import com.owncloud.android.ui.fragment.notifications.NotificationsFragment
 import com.owncloud.android.ui.fragment.autoUpload.AutoUploadFragment
 import com.owncloud.android.ui.fragment.uploadList.UploadListFragment
+import com.owncloud.android.ui.fragment.userInfo.UserInfoFragment
 import com.owncloud.android.ui.navigation.NavigatorActivity
 import com.owncloud.android.ui.preview.media.PreviewMediaDownloadFragment
 import com.owncloud.android.ui.preview.pdf.PreviewBitmapActivity
@@ -159,6 +162,9 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun notificationFragment(): NotificationsFragment
+
+    @ContributesAndroidInjector
+    fun userInfoFragment(): UserInfoFragment
 
     @ContributesAndroidInjector
     fun authenticatorActivity(): AuthenticatorActivity
@@ -227,6 +233,9 @@ internal interface ComponentsModule {
     fun settingsActivity(): SettingsActivity
 
     @ContributesAndroidInjector
+    fun settingsFragment(): SettingsFragment
+
+    @ContributesAndroidInjector
     fun shareActivity(): ShareActivity
 
     @ContributesAndroidInjector
@@ -237,9 +246,6 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun uploadFilesActivity(): UploadFilesActivity
-
-    @ContributesAndroidInjector
-    fun userInfoActivity(): UserInfoActivity
 
     @ContributesAndroidInjector
     fun whatsNewActivity(): WhatsNewActivity
@@ -320,13 +326,16 @@ internal interface ComponentsModule {
     fun multipleAccountsDialog(): MultipleAccountsDialog
 
     @ContributesAndroidInjector
-    fun dialogInputUploadFilename(): DialogInputUploadFilename
+    fun receiveExternalFilesInputDialog(): ReceiveExternalFilesInputDialog
+
+    @ContributesAndroidInjector
+    fun receiveExternalFilesNoAccountDialog(): ReceiveExternalFilesNoAccountDialog
 
     @ContributesAndroidInjector
     fun bootupBroadcastReceiver(): BootupBroadcastReceiver
 
     @ContributesAndroidInjector
-    fun notificationWorkBroadcastReceiver(): NotificationWork.NotificationReceiver
+    fun notificationActionReceiver(): NotificationActionReceiver
 
     @ContributesAndroidInjector
     fun fileContentProvider(): FileContentProvider
@@ -428,7 +437,7 @@ internal interface ComponentsModule {
     fun sharePasswordDialogFragment(): SharePasswordDialogFragment
 
     @ContributesAndroidInjector
-    fun syncedFolderPreferencesDialogFragment(): SyncedFolderPreferencesDialogFragment
+    fun autoUploadPreferenceDialogFragment(): AutoUploadPreferenceDialogFragment
 
     @ContributesAndroidInjector
     fun toolbarActivity(): ToolbarActivity
@@ -494,7 +503,7 @@ internal interface ComponentsModule {
     fun testJob(): TestJob
 
     @ContributesAndroidInjector
-    fun internalTwoWaySyncActivity(): InternalTwoWaySyncActivity
+    fun internalTwoWaySyncFragment(): InternalTwoWaySyncFragment
 
     @OptIn(UnstableApi::class)
     @ContributesAndroidInjector

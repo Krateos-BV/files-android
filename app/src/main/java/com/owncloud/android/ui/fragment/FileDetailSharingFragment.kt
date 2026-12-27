@@ -67,6 +67,7 @@ import com.owncloud.android.ui.activity.fileactivity.ShareLinkHelper
 import com.owncloud.android.ui.adapter.ShareeListAdapter
 import com.owncloud.android.ui.adapter.ShareeListAdapterListener
 import com.owncloud.android.ui.asynctasks.RetrieveHoverCardAsyncTask
+import com.owncloud.android.ui.dialog.SendShareDialog
 import com.owncloud.android.ui.dialog.SharePasswordDialogFragment
 import com.owncloud.android.ui.dialog.SharePasswordDialogFragment.Companion.newInstance
 import com.owncloud.android.ui.fragment.QuickSharingPermissionsBottomSheetDialog.QuickPermissionSharingBottomSheetActions
@@ -344,9 +345,15 @@ class FileDetailSharingFragment :
             }
 
             sendCopyBtn.setOnClickListener {
+                val file = file ?: return@setOnClickListener
+                if (!file.isDown && activity is SendShareDialog.SendShareDialogDownloader) {
+                    fileOperationsHelper?.sendShareFile(file, true)
+                    return@setOnClickListener
+                }
+
                 startActivity(
                     Intent.createChooser(
-                        IntentUtil.createSendIntent(requireContext(), file!!),
+                        IntentUtil.createSendIntent(requireContext(), file),
                         requireContext().getString(R.string.activity_chooser_send_file_title)
                     )
                 )
@@ -462,12 +469,14 @@ class FileDetailSharingFragment :
     }
 
     private suspend fun fetchE2EECounter(): Boolean = withContext(Dispatchers.IO) {
+        val currentFile = file ?: return@withContext false
+
         return@withContext try {
             val context = requireContext()
             val client = clientFactory.create(user)
-            val metadata = RefreshFolderOperation.getDecryptedFolderMetadata(true, file, client, user, context)
+            val metadata = RefreshFolderOperation.getDecryptedFolderMetadata(true, currentFile, client, user, context)
             if (metadata is DecryptedFolderMetadataFile) {
-                fileDataStorageManager?.updateE2EECounter(file, metadata)
+                fileDataStorageManager?.updateE2EECounter(currentFile, metadata)
             }
             true
         } catch (e: Exception) {
@@ -522,10 +531,10 @@ class FileDetailSharingFragment :
     }
 
     private fun setupNote(binding: FileDetailsSharingFragmentBinding) {
-        val note = file?.getNote()
+        val note = file?.note
 
         if (!note.isNullOrEmpty()) {
-            binding.sharedWithYouNote.text = file?.getNote()
+            binding.sharedWithYouNote.text = file?.note
             binding.sharedWithYouNoteContainer.visibility = View.VISIBLE
             return
         }
@@ -870,7 +879,8 @@ class FileDetailSharingFragment :
     }
 
     fun refreshCapabilitiesFromDB() {
-        capabilities = fileDataStorageManager?.getCapability(user?.accountName)
+        val accountName = user?.accountName ?: return
+        capabilities = fileDataStorageManager?.getCapability(accountName)
     }
 
     fun refreshSharesFromDB() {

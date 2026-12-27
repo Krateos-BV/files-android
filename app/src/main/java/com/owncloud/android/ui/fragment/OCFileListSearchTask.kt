@@ -16,7 +16,7 @@ import androidx.lifecycle.lifecycleScope
 import com.nextcloud.client.account.User
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.utils.SnackbarUtil
-import com.nextcloud.utils.share.UnifiedShareSharees
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -173,8 +173,8 @@ class OCFileListSearchTask(
             return FileStorageUtils.sortOcFolderDescDateModifiedWithoutFavoritesFirst(list)
         }
 
-        val foldersBeforeFiles = preferences.isSortFoldersBeforeFiles()
-        val favoritesFirst = preferences.isSortFavoritesFirst()
+        val foldersBeforeFiles = preferences.isSortFoldersBeforeFiles
+        val favoritesFirst = preferences.isSortFavoritesFirst
 
         val sortOrder = when (searchType) {
             SearchType.FAVORITE_SEARCH -> {
@@ -191,7 +191,7 @@ class OCFileListSearchTask(
         }
 
         fragment.adapter?.setDisplayedSortOrder(sortOrder)
-        return sortOrder.sortCloudFiles(list.toMutableList(), foldersBeforeFiles, favoritesFirst)
+        return sortOrder.sortCloudFiles(list, foldersBeforeFiles, favoritesFirst)
     }
 
     @Suppress("DEPRECATION", "CyclomaticComplexMethod")
@@ -211,7 +211,6 @@ class OCFileListSearchTask(
             var cachedClient: Account? = null
 
             val files = data.filterIsInstance<RemoteFile>().mapNotNull(::toLocalOCFile)
-            UnifiedShareSharees.fill(currentUser, files)
 
             for (file in files) {
                 try {
@@ -225,7 +224,9 @@ class OCFileListSearchTask(
                             .execute(currentUser, activity)
                     }
 
-                    val isMediaAllowed = !onlyMedia || MimeTypeUtil.isImage(ocFile) || MimeTypeUtil.isVideo(ocFile)
+                    val isMediaAllowed = !onlyMedia ||
+                        ocFile.matchesMimeType(MimeTypeUtil::isImage) ||
+                        MimeTypeUtil.isVideo(ocFile.mimeType)
                     if (isMediaAllowed) {
                         resultFiles.add(ocFile)
                     }
@@ -241,7 +242,7 @@ class OCFileListSearchTask(
                 }
             }
 
-            preferences.setPhotoSearchTimestamp(System.currentTimeMillis())
+            preferences.photoSearchTimestamp = System.currentTimeMillis()
             storageManager.saveVirtuals(contentValuesList)
 
             return@withContext resultFiles
@@ -302,6 +303,8 @@ class OCFileListSearchTask(
         if (ocFile.fileId != -1L) return
         val localFile = storageManager.getFileByLocalId(ocFile.localId) ?: return
         ocFile.fileId = localFile.fileId
+        ocFile.internalFolderSyncTimestamp = localFile.internalFolderSyncTimestamp
+        ocFile.internalFolderSyncResult = localFile.internalFolderSyncResult
     }
 
     // region public methods

@@ -277,12 +277,6 @@
             android:name=".ui.activity.ManageAccountsActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.activity.UserInfoActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.activity.InternalTwoWaySyncActivity"
-            android:exported="false" />
-        <activity
             android:name="com.nextcloud.client.widget.DashboardWidgetConfigurationActivity"
             android:exported="false">
             <intent-filter>
@@ -295,23 +289,15 @@
             tools:replace="android:exported" />
 
         <receiver
-            android:name="com.nextcloud.client.notifications.action.SyncConflictNotificationBroadcastReceiver"
+            android:name="com.nextcloud.client.notifications.action.NotificationActionReceiver"
             android:exported="false" />
-        <receiver
-            android:name="com.nextcloud.client.jobs.offlineOperations.receiver.OfflineOperationReceiver"
-            android:exported="false" />
-        <receiver
-            android:name=".operations.upload.UploadFileBroadcastReceiver"
-            android:exported="false" />
-        <receiver
-            android:name="com.nextcloud.client.jobs.MediaFoldersDetectionWork$NotificationReceiver"
-            android:exported="false" />
-        <receiver
-            android:name="com.nextcloud.client.jobs.upload.FileUploadBroadcastReceiver"
-            android:exported="false" />
-        <receiver
-            android:name="com.nextcloud.client.jobs.NotificationWork$NotificationReceiver"
-            android:exported="false" />
+        <activity
+            android:name="com.nextcloud.client.notifications.action.NotificationScreenActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
         <receiver
             android:name="com.nextcloud.client.widget.DashboardWidgetProvider"
             android:exported="false">
@@ -350,11 +336,6 @@
             android:exported="false"
             android:launchMode="singleInstance" />
         <activity
-            android:name=".ui.activity.ExtendedSettingsActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:exported="false"
-            android:theme="@style/Theme.NoBackground" />
-        <activity
             android:name=".ui.activity.ReceiveExternalFilesActivity"
             android:excludeFromRecents="true"
             android:exported="true"
@@ -377,7 +358,6 @@
         </activity>
         <activity
             android:name=".ui.activity.SettingsActivity"
-            android:enableOnBackInvokedCallback="false"
             android:exported="false"
             android:theme="@style/PreferenceTheme" />
         <activity
@@ -442,38 +422,9 @@
             android:name=".providers.FileContentProvider"
             android:authorities="@string/authority"
             android:enabled="true"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/sync_string_files"
-            android:syncable="true">
-            <path-permission
-                android:pathPrefix="/shares"
-                android:readPermission="false"
-                android:writePermission="false" />
-            <path-permission
-                android:pathPrefix="/capabilities"
-                android:readPermission="false"
-                android:writePermission="false" />
-            <path-permission
-                android:pathPrefix="/uploads"
-                android:readPermission="false"
-                android:writePermission="false" />
-            <path-permission
-                android:pathPrefix="/synced_folders"
-                android:readPermission="false"
-                android:writePermission="false" />
-            <path-permission
-                android:pathPrefix="/external_links"
-                android:readPermission="false"
-                android:writePermission="false" />
-            <path-permission
-                android:pathPrefix="/virtual"
-                android:readPermission="false"
-                android:writePermission="false" />
-            <path-permission
-                android:pathPrefix="/filesystem"
-                android:readPermission="false"
-                android:writePermission="false" />
-        </provider>
+            android:syncable="true" />
         <provider
             android:name=".providers.UsersAndGroupsSearchProvider"
             android:authorities="@string/users_and_groups_search_authority"
@@ -607,14 +558,6 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-
-        <receiver
-            android:name="com.nextcloud.client.jobs.folderDownload.FolderDownloadWorkerReceiver"
-            android:exported="false" />
-
-        <receiver
-            android:name="com.nextcloud.client.jobs.download.FileDownloadCancelReceiver"
-            android:exported="false" />
 
         <activity
             android:name=".ui.activity.CopyToClipboardActivity"
