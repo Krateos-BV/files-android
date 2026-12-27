@@ -159,7 +159,8 @@ jobs:
       # Every check above only reports. This step turns a sync that is stuck, conflicted
       # or far behind into a red run, so the Monday schedule mails instead of staying
       # green while nothing merges (XEN-313). Drift is measured against the commit the sync
-      # would merge today, plus the age of the latest upstream release.
+      # would merge today, plus the age of the latest upstream release. Release tags
+      # sit on upstream stable branches, so the fork must hold the point they branched from.
       - name: Drift alarm
         env:
           GH_TOKEN: ${{ github.token }}
@@ -217,12 +218,13 @@ jobs:
           if [ "$behind" -gt "$MAX_BEHIND" ]; then
             alarm "$BASE is $behind commits behind what the sync would merge (limit $MAX_BEHIND)."
           fi
-          if ! git merge-base --is-ancestor "refs/tags/$tag" "origin/$BASE"; then
+          branch_point=$(git merge-base upstream/master "refs/tags/$tag")
+          if ! git merge-base --is-ancestor "$branch_point" "origin/$BASE"; then
             release_age=$(days_since "$published")
             if [ "$release_age" -gt "$RELEASE_GRACE_DAYS" ]; then
-              alarm "Upstream release $tag is $release_age days old and not in $BASE (limit $RELEASE_GRACE_DAYS days)."
+              alarm "Upstream release $tag is $release_age days old and $BASE has not reached its branch point (limit $RELEASE_GRACE_DAYS days)."
             else
-              echo "::notice title=Upstream release pending::$tag is $release_age days old and not in $BASE yet (limit $RELEASE_GRACE_DAYS days)."
+              echo "::notice title=Upstream release pending::$tag is $release_age days old and $BASE has not reached its branch point yet (limit $RELEASE_GRACE_DAYS days)."
             fi
           fi
 
