@@ -77,11 +77,20 @@ def main(argv=None):
     parser.add_argument("--repo", default=".")
     parser.add_argument("--upstream", required=True, help="upstream ref to merge")
     parser.add_argument("--releases", default="refs/tags/upstream-release", help="ref prefix of upstream release tags")
-    parser.add_argument("--branch", required=True, help="branch to write the merge commit to")
+    parser.add_argument("--branch", help="branch to write the merge commit to")
+    parser.add_argument("--ours", default="HEAD", help="fork ref the target is chosen for")
+    parser.add_argument("--target-only", action="store_true", help="print the commit to merge and stop")
     parser.add_argument("--title", default="chore(sync): merge upstream")
     parser.add_argument("--report", help="write a JSON report to this file")
     args = parser.parse_args(argv)
-    code, report = merge(Repo(args.repo), args.upstream, args.releases, args.branch, args.title)
+    repo = Repo(args.repo)
+    if args.target_only:
+        ours = repo.text("rev-parse", args.ours)
+        print(sync_target(repo, ours, args.upstream, args.releases)[0])
+        return CLEAN
+    if not args.branch:
+        parser.error("--branch is required")
+    code, report = merge(repo, args.upstream, args.releases, args.branch, args.title)
     text = json.dumps(report, indent=2)
     if args.report:
         pathlib.Path(args.report).write_text(text + "\n", encoding="utf-8")
