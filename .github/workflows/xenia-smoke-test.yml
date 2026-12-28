@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: 2026 XeniaCloud
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Xenia Smoke Test
+
+# Builds the shipped release variant (R8 included) of an upstream sync and launches it on an emulator.
+# No paths filter, so the check always reports and can be made required.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: smoke-test
+    runs-on: ubuntu-latest
+    env:
+      PACKAGE: eu.xeniacloud.files
+      APK_DIR: app/build/outputs/apk/gplay/release
+
+    steps:
+      - name: Decide whether this PR needs the test
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.head_ref }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          run=false
+          case "$HEAD_REF" in
+            upstream-sync/*) run=true ;;
+          esac
+          if gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files?per_page=100" --jq '.[].filename' \
+              | grep -qE '^(scripts/xenia/smoke_test\.sh|\.github/workflows/xenia-smoke-test\.yml)$'; then
+            run=true
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Build the release APK and sign it with a throwaway key
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          bash ./gradlew assembleGplayRelease --stacktrace --no-configuration-cache
+          apk=$(find "$APK_DIR" -name '*.apk' | head -n 1)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/smoke.jks" -storepass throwaway -keypass throwaway \
+            -alias smoke -keyalg RSA -validity 1 -dname CN=smoke
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$apksigner" sign --ks "$RUNNER_TEMP/smoke.jks" --ks-pass pass:throwaway --out smoke.apk "$apk"
+
+      - name: Enable KVM
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Launch on an emulator
+        if: steps.scope.outputs.run == 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/xenia/smoke_test.sh "$PACKAGE" smoke.apk
+
+      - name: Keep the device log
+        if: failure() && steps.scope.outputs.run == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: smoke-logcat
+          path: logcat.txt
+          retention-days: 7
