@@ -43,6 +43,21 @@ class ReviewTest(unittest.TestCase):
                           f"+ android.permission.RECORD_AUDIO ({MANIFEST})"], permissions[1])
         self.assertEqual(["A\tapp/schemas/Db/2.json"], schemas[1])
 
+    def test_lists_multi_line_declarations(self):
+        self.commit({MANIFEST: "<manifest />"})
+        self.commit({MANIFEST: '''<uses-permission
+            android:name="android.permission.BLUETOOTH"
+            android:maxSdkVersion="30" />
+        <!-- <uses-permission android:name="android.permission.CAMERA" /> -->'''})
+        permissions, _ = review_changes(Repo(self.dir.name), "HEAD~1", "HEAD")
+        self.assertEqual([f"+ android.permission.BLUETOOTH ({MANIFEST})"], permissions[1])
+
+    def test_reformatted_declaration_is_not_a_change(self):
+        self.commit({MANIFEST: permission("CAMERA")})
+        self.commit({MANIFEST: '<uses-permission\n    android:name="android.permission.CAMERA" />'})
+        permissions, _ = review_changes(Repo(self.dir.name), "HEAD~1", "HEAD")
+        self.assertEqual([], permissions[1])
+
     def test_unrelated_change_lists_nothing(self):
         self.commit({"a.txt": "1"})
         self.commit({"a.txt": "2"})

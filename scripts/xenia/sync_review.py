@@ -4,20 +4,24 @@
 """List what a reviewer must look at in a sync: permission and database schema changes."""
 import re
 
-PERMISSION = re.compile(r"^([+-])\s*<uses-permission[^>]*?android:name=\"([^\"]+)\"")
+COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+PERMISSION = re.compile(r"<uses-permission[\w-]*\s[^>]*?android:name\s*=\s*[\"']([^\"']+)[\"']")
 MANIFESTS = ":(glob)**/AndroidManifest.xml"
 SCHEMAS = "app/schemas"
 
 
+def declared_permissions(repo, rev, path):
+    manifest = (repo.blob(rev, path) or b"").decode(errors="replace")
+    return set(PERMISSION.findall(COMMENT.sub("", manifest)))
+
+
 def permission_changes(repo, older, newer):
     changes = []
-    path = ""
-    for line in repo.text("diff", "-U0", "--no-renames", older, newer, "--", MANIFESTS).splitlines():
-        if line.startswith("diff --git "):
-            path = line.split(" b/")[-1]
-        match = PERMISSION.match(line)
-        if match:
-            changes.append(f"{match.group(1)} {match.group(2)} ({path})")
+    for path in repo.paths("diff", "--name-only", "--no-renames", "-z", older, newer, "--", MANIFESTS):
+        before = declared_permissions(repo, older, path)
+        after = declared_permissions(repo, newer, path)
+        changes += [f"- {name} ({path})" for name in sorted(before - after)]
+        changes += [f"+ {name} ({path})" for name in sorted(after - before)]
     return changes
 
 
