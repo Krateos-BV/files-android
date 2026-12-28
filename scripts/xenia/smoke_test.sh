@@ -14,7 +14,8 @@ adb shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
 sleep "$settle_seconds"
 adb logcat -b all -d > logcat.txt
 
-if grep -E -A 30 "Process: $package(,|:)|ANR in $package" logcat.txt; then
+crash_screen="cmp=$package/[^ }]*(ExceptionActivity|ShowErrorActivity)"
+if grep -E -A 30 "Process: $package(,|:)|ANR in $package|$crash_screen" logcat.txt; then
   echo "::error title=Smoke test::$package crashed or stopped responding after launch."
   exit 1
 fi
