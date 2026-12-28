@@ -10,7 +10,7 @@ name: Xenia Upstream Sync
 # per commit whether it's safe to pull in.
 #
 # If the merge attempt below hits conflicts, the PR is still opened with the conflict
-# markers committed as-is so the diff shows exactly what needs manual resolution,
+# markers committed as-is in a draft PR, so the diff shows what needs manual resolution,
 # rather than silently skipping the sync. xenia-conflict-marker-guard.yml is what
 # stops such a PR being merged before those markers are resolved.
 
@@ -33,6 +33,7 @@ jobs:
       pull-requests: write
       checks: read
       actions: read
+      issues: write
 
     steps:
       # GITHUB_TOKEN cannot create or update files under .github/workflows/ - that is a
@@ -61,7 +62,10 @@ jobs:
           persist-credentials: false
 
       - name: Fetch upstream
-        run: git remote add upstream https://github.com/nextcloud/android.git && git fetch upstream master
+        run: git remote add upstream https://github.com/nextcloud/android.git && git fetch --no-tags upstream master '+refs/tags/*:refs/tags/upstream-release/*'
+
+      - name: Test the sync scripts
+        run: python3 -m unittest discover -s scripts/xenia -p 'test_sync_*.py'
 
       - name: Check for new upstream commits
         id: check
@@ -99,48 +103,23 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Attempt merge of upstream/master
+      - name: Merge upstream/master
         id: merge
         if: steps.check.outputs.count != '0' && steps.existing.outputs.pr == ''
         run: |
-          # Base tip the sync branch is cut from, for the commit list below.
-          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          git checkout -b upstream-sync/master
-          if git merge upstream/master --no-edit; then
-            echo "clean=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "clean=false" >> "$GITHUB_OUTPUT"
-            git add -A
-            git commit -m "chore: merge nextcloud/android master (conflicts need manual resolution)"
-          fi
+          # Exit codes: 0 clean, 2 conflicts left in the commit, 3 nothing safe to merge yet.
+          code=0
+          python3 scripts/xenia/sync_merge.py --upstream upstream/master --branch upstream-sync/master \
+            --title "chore: merge nextcloud/android master" --report "$RUNNER_TEMP/sync.json" || code=$?
+          case "$code" in
+            0) printf 'ready=true\nclean=true\n' >> "$GITHUB_OUTPUT" ;;
+            2) printf 'ready=true\nclean=false\n' >> "$GITHUB_OUTPUT" ;;
+            3) echo "::notice title=Upstream sync::Nothing to merge without an unreleased database schema." ;;
+            *) exit "$code" ;;
+          esac
 
-      - name: List upstream commits
-        id: log
-        if: steps.check.outputs.count != '0' && steps.existing.outputs.pr == ''
-        env:
-          BASE_SHA: ${{ steps.merge.outputs.base }}
-        run: |
-          # Listed against the pre-merge base: after the merge HEAD contains
-          # upstream/master, so HEAD..upstream/master is empty. Capped so a large sync
-          # stays under GitHub's 65,536-character PR body limit.
-          total=$(git rev-list --count "$BASE_SHA..upstream/master")
-          log=$(git log --max-count=300 --format='- %h %s' "$BASE_SHA..upstream/master")
-          if [ "$total" -gt 300 ]; then
-            log="$log
-          - ... and $((total - 300)) more (git log $BASE_SHA..upstream/master)"
-          fi
-          {
-            echo "log<<EOF"
-            echo "$log"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      # Pushed over an explicitly authenticated remote URL rather than left to the
-      # ambient credential helper - `persist-credentials: false` above means there is
-      # no ambient helper, and relying on one anyway is the exact bug XNT-184 fixed
-      # across the other forks' sync workflows. Do not reintroduce it here.
       - name: Push sync branch
-        if: steps.check.outputs.count != '0' && steps.existing.outputs.pr == '' && inputs.dry_run != true
+        if: steps.merge.outputs.ready == 'true' && inputs.dry_run != true
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
@@ -148,76 +127,45 @@ jobs:
           # replaced - but only if it is still exactly what checkout fetched (or still absent).
           # A commit pushed to it since then makes this push fail instead of vanishing. (XEN-284)
           expected=$(git rev-parse -q --verify "refs/remotes/origin/upstream-sync/master" || true)
-          echo "Replacing upstream-sync/master (lease: ${expected:-must not exist}) with $(git rev-parse HEAD)"
-          git push --force-with-lease="upstream-sync/master:${expected}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" upstream-sync/master
+          echo "Replacing upstream-sync/master (lease: ${expected:-must not exist}) with $(git rev-parse upstream-sync/master)"
+          git push --force-with-lease="upstream-sync/master:${expected}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" refs/heads/upstream-sync/master:refs/heads/upstream-sync/master
 
       # Created via the REST API rather than `gh pr create`: the CLI goes through the
       # GraphQL createPullRequest mutation, which refused an App installation token with
       # "Resource not accessible by integration" even with pull_requests: write granted.
       # The REST endpoint accepts the same token. (XNT-184)
       - name: Open PR
-        if: steps.check.outputs.count != '0' && steps.existing.outputs.pr == '' && inputs.dry_run != true
+        if: steps.merge.outputs.ready == 'true' && inputs.dry_run != true
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          UPSTREAM_COUNT: ${{ steps.check.outputs.count }}
-          UPSTREAM_LOG: ${{ steps.log.outputs.log }}
-          MERGE_CLEAN: ${{ steps.merge.outputs.clean }}
+          BASE: ${{ github.event.repository.default_branch }}
         run: |
-          status_line="This merge was clean."
-          # A code fence keeps upstream commit subjects inert: an @mention or an
-          # owner/repo#N reference would otherwise notify people or leave a
-          # cross-reference on the upstream issue. Four backticks so a subject
-          # containing a three-backtick fence cannot close it.
-          fence='````'
-          if [ "$MERGE_CLEAN" != "true" ]; then
-            status_line="**This merge has unresolved conflicts** (committed as-is with conflict markers) - resolve them on this branch before merging."
-          fi
-
-          body=$(cat <<EOF
-          Automated sync check against [nextcloud/android](https://github.com/nextcloud/android) master.
-
-          $status_line
-
-          This PR is never auto-merged - review each commit for conflicts with our branding, bundle ID, CalVer versioning, and release plumbing before merging.
-
-          Merge it with **Create a merge commit** - never squash or rebase. Either drops the upstream ancestry, and the same upstream commits then come back in the next sync (XEN-256).
-
-          ## Upstream commits
-
-          ${fence}text
-          $UPSTREAM_LOG
-          ${fence}
-          EOF
-          )
-
-          jq -n \
-            --arg title "Upstream sync: $UPSTREAM_COUNT new commit(s) from nextcloud/android" \
-            --arg head "upstream-sync/master" \
-            --arg base "${{ github.event.repository.default_branch }}" \
-            --arg body "$body" \
-            '{title: $title, head: $head, base: $base, body: $body}' \
+          python3 scripts/xenia/sync_pr.py --report "$RUNNER_TEMP/sync.json" --upstream-repo nextcloud/android \
+            --upstream-branch master --head upstream-sync/master --base "$BASE" \
           | gh api --method POST "repos/${GITHUB_REPOSITORY}/pulls" --input - \
               --jq '"Opened PR #\(.number): \(.html_url)"'
 
       - name: Dry run report
-        if: steps.check.outputs.count != '0' && steps.existing.outputs.pr == '' && inputs.dry_run == true
+        if: steps.merge.outputs.ready == 'true' && inputs.dry_run == true
         env:
           UPSTREAM_COUNT: ${{ steps.check.outputs.count }}
           MERGE_CLEAN: ${{ steps.merge.outputs.clean }}
           BASE: ${{ github.event.repository.default_branch }}
         run: |
-          msg="DRY RUN: would replace upstream-sync/master in $GITHUB_REPOSITORY with $(git rev-parse --short HEAD) and open a PR against $BASE ($UPSTREAM_COUNT upstream commit(s), clean merge: $MERGE_CLEAN). Nothing was pushed."
+          msg="DRY RUN: would replace upstream-sync/master in $GITHUB_REPOSITORY with $(git rev-parse --short upstream-sync/master) and open a PR against $BASE ($UPSTREAM_COUNT upstream commit(s), clean merge: $MERGE_CLEAN). Nothing was pushed."
           echo "::notice title=Upstream sync dry run::$msg"
           echo "$msg" >> "$GITHUB_STEP_SUMMARY"
 
       # Every check above only reports. This step turns a sync that is stuck, conflicted
       # or far behind into a red run, so the Monday schedule mails instead of staying
-      # green while nothing merges (XEN-313). Drift is measured against the latest
-      # upstream release, which is what the fork syncs to.
+      # green while nothing merges (XEN-313). Drift is measured against the commit the sync
+      # would merge today, plus the age of the latest upstream release. Release tags
+      # sit on upstream stable branches, so the fork must hold the point they branched from.
       - name: Drift alarm
         env:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.event.repository.default_branch }}
+          DRY_RUN: ${{ inputs.dry_run }}
           MERGE_CLEAN: ${{ steps.merge.outputs.clean }}
           UPSTREAM_REPO: nextcloud/android
           SYNC_BRANCH: upstream-sync/master
@@ -242,9 +190,12 @@ jobs:
           fi
 
           pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$SYNC_BRANCH" \
-            --jq '.[0] // empty | [.number, .created_at, .head.sha] | @tsv')
+            --jq '.[0] // empty | [.number, .created_at, .head.sha, .draft] | @tsv')
           if [ -n "$pr" ]; then
-            read -r number created head_sha <<< "$pr"
+            read -r number created head_sha draft <<< "$pr"
+            if [ "$draft" = "true" ]; then
+              alarm "Sync PR #$number is a draft: its conflicts need a manual resolution."
+            fi
             age=$(days_since "$created")
             if [ "$age" -gt "$MAX_PR_AGE_DAYS" ]; then
               alarm "Sync PR #$number has been open for $age days (limit $MAX_PR_AGE_DAYS)."
@@ -261,17 +212,19 @@ jobs:
 
           read -r tag published <<< "$(gh api "repos/$UPSTREAM_REPO/releases/latest" --jq '[.tag_name, .published_at] | @tsv')"
           git fetch --no-tags upstream "refs/tags/$tag:refs/tags/$tag"
-          behind=$(git rev-list --count "origin/$BASE..refs/tags/$tag")
-          echo "$BASE is $behind commit(s) behind $UPSTREAM_REPO release $tag (limit $MAX_BEHIND)."
+          target=$(python3 scripts/xenia/sync_merge.py --target-only --ours "origin/$BASE" --upstream upstream/master)
+          behind=$(git rev-list --count "origin/$BASE..$target")
+          echo "$BASE is $behind commit(s) behind what the sync would merge (limit $MAX_BEHIND)."
           if [ "$behind" -gt "$MAX_BEHIND" ]; then
-            alarm "$BASE is $behind commits behind upstream release $tag (limit $MAX_BEHIND)."
+            alarm "$BASE is $behind commits behind what the sync would merge (limit $MAX_BEHIND)."
           fi
-          if ! git merge-base --is-ancestor "refs/tags/$tag" "origin/$BASE"; then
+          branch_point=$(git merge-base upstream/master "refs/tags/$tag")
+          if ! git merge-base --is-ancestor "$branch_point" "origin/$BASE"; then
             release_age=$(days_since "$published")
             if [ "$release_age" -gt "$RELEASE_GRACE_DAYS" ]; then
-              alarm "Upstream release $tag is $release_age days old and not in $BASE (limit $RELEASE_GRACE_DAYS days)."
+              alarm "Upstream release $tag is $release_age days old and $BASE has not reached its branch point (limit $RELEASE_GRACE_DAYS days)."
             else
-              echo "::notice title=Upstream release pending::$tag is $release_age days old and not in $BASE yet (limit $RELEASE_GRACE_DAYS days)."
+              echo "::notice title=Upstream release pending::$tag is $release_age days old and $BASE has not reached its branch point yet (limit $RELEASE_GRACE_DAYS days)."
             fi
           fi
 
@@ -294,6 +247,20 @@ jobs:
               alarm "$repo has had no scheduled upstream sync run for $gap days (limit $MAX_SCHEDULE_GAP_DAYS)."
             fi
           done
+
+          # One upstream-drift issue per repo, only where Issues is switched on.
+          if [ "$DRY_RUN" != "true" ] && [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_issues')" = "true" ]; then
+            issue=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=upstream-drift" --jq '.[0].number // ""')
+            report=$(printf -- '- %s\n' "${reasons[@]}")
+            if [ "${#reasons[@]}" -eq 0 ]; then
+              [ -z "$issue" ] || gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f state=closed > /dev/null
+            elif [ -n "$issue" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f body="$report" > /dev/null
+            else
+              gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Upstream drift" -f body="$report" \
+                -f 'labels[]=upstream-drift' > /dev/null
+            fi
+          fi
 
           if [ "${#reasons[@]}" -eq 0 ]; then
             echo "No upstream drift."

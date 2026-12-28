@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.appcompat.app.AppCompatActivity
+import com.nextcloud.client.preferences.AppPreferences
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.utils.PermissionUtil
@@ -42,9 +43,10 @@ object MediaProvider {
         contentResolver: ContentResolver,
         itemLimit: Int,
         activity: AppCompatActivity?,
+        preferences: AppPreferences,
         getWithoutActivity: Boolean
     ): MutableList<MediaFolder> {
-        checkPermissions(activity)
+        checkPermissions(activity, preferences)
 
         val folderCursor = if (isStorageAccessGranted(activity, getWithoutActivity)) {
             ContentResolverHelper.queryResolver(
@@ -89,9 +91,10 @@ object MediaProvider {
         contentResolver: ContentResolver,
         itemLimit: Int,
         activity: AppCompatActivity?,
+        preferences: AppPreferences,
         getWithoutActivity: Boolean
     ): MutableList<MediaFolder> {
-        checkPermissions(activity)
+        checkPermissions(activity, preferences)
 
         val folderCursor = if (isStorageAccessGranted(activity, getWithoutActivity)) {
             contentResolver.query(VIDEOS_MEDIA_URI, VIDEOS_FOLDER_PROJECTION, null, null, null)
@@ -125,12 +128,12 @@ object MediaProvider {
         }
     }
 
-    private fun checkPermissions(activity: AppCompatActivity?) {
+    private fun checkPermissions(activity: AppCompatActivity?, preferences: AppPreferences) {
         if (activity == null || PermissionUtil.checkStoragePermission(activity.applicationContext)) {
             return
         }
 
-        PermissionUtil.requestStoragePermissionIfNeeded(activity)
+        PermissionUtil.requestStoragePermissionIfNeeded(activity, preferences)
     }
 
     private fun isStorageAccessGranted(activity: AppCompatActivity?, getWithoutActivity: Boolean): Boolean =
