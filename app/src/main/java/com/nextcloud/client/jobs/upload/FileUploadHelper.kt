@@ -27,7 +27,6 @@ import com.nextcloud.client.notifications.AppWideNotificationManager
 import com.nextcloud.model.OCUploadLocalPathData
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.checkWCFRestrictions
-import com.nextcloud.utils.extensions.createOwncloudClient
 import com.nextcloud.utils.extensions.getUploadIds
 import com.nextcloud.utils.extensions.isLastResultConflictError
 import com.nextcloud.utils.extensions.isSame
@@ -308,7 +307,7 @@ class FileUploadHelper {
         upload.localAction = localBehaviour
         upload.nameCollisionPolicy = nameCollisionPolicy
         uploadsStorageManager.uploadDao.insertOrReplace(upload.toUploadEntity())
-        uploadsStorageManager.notifyObserversNow()
+
         return upload
     }
 
