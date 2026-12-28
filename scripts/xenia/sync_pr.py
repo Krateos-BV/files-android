@@ -8,6 +8,7 @@ import pathlib
 import sys
 
 from sync_git import Repo
+from sync_review import review_changes
 
 LISTED = 300
 FENCE = "````"
@@ -24,7 +25,7 @@ def section(heading, lines):
     return [f"## {heading}", fenced(lines)] if lines else []
 
 
-def payload(report, commits, upstream_repo, upstream_branch, head, base):
+def payload(report, commits, upstream_repo, upstream_branch, head, base, review=()):
     conflicts = report["conflicts"]
     status = "This merge was clean."
     if conflicts:
@@ -38,6 +39,8 @@ def payload(report, commits, upstream_repo, upstream_branch, head, base):
     parts.append("Merge with **Create a merge commit**, never squash or rebase: either drops the upstream "
                  "ancestry and the same commits come back in the next sync.")
     parts += section("Conflicts", conflicts)
+    for heading, lines in review:
+        parts += section(heading, lines)
     parts += section("Strings kept from the fork",
                      [f"{path}: {', '.join(keys)}" for path, keys in report["kept"].items()])
     parts += section("Upstream workflow changes not taken", report["workflows"])
@@ -55,8 +58,10 @@ def main(argv=None):
     parser.add_argument("--base", required=True)
     args = parser.parse_args(argv)
     report = json.loads(pathlib.Path(args.report).read_text(encoding="utf-8"))
-    commits = Repo(".").text("log", "--format=%h %s", f"HEAD..{report['target']}").splitlines()
-    print(json.dumps(payload(report, commits, args.upstream_repo, args.upstream_branch, args.head, args.base)))
+    repo = Repo(".")
+    commits = repo.text("log", "--format=%h %s", f"HEAD..{report['target']}").splitlines()
+    print(json.dumps(payload(report, commits, args.upstream_repo, args.upstream_branch, args.head, args.base,
+                             review_changes(repo, "HEAD", args.head))))
 
 
 if __name__ == "__main__":

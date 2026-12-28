@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 XeniaCloud
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Xenia QA Gate
+
+# An upstream sync needs a qa-pass label added after its current head arrived; every other PR passes.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  qa-gate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require qa-pass on upstream syncs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ github.event.action }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          case "$HEAD_REF" in
+            upstream-sync/*) ;;
+            *) echo "Not an upstream sync."; exit 0 ;;
+          esac
+          if [ "$ACTION" = "synchronize" ] || [ "$ACTION" = "reopened" ]; then
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels/qa-pass" > /dev/null 2>&1 || true
+          fi
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels" --jq '.[].name')
+          # The first gate run for a head dates its arrival; a label older than that reviewed other code.
+          arrived=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/xenia-qa-gate.yml/runs?head_sha=$HEAD_SHA&per_page=100" \
+            --jq '[.workflow_runs[].created_at] | min')
+          labelled=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$NUMBER/events?per_page=100" \
+            --jq '.[] | select(.event == "labeled" and .label.name == "qa-pass") | .created_at' | tail -n 1)
+          if ! grep -qx 'qa-pass' <<< "$labels" || ! [[ "$labelled" > "$arrived" ]]; then
+            echo "::error title=QA gate::This upstream sync has no qa-pass label for its current head."
+            exit 1
+          fi
