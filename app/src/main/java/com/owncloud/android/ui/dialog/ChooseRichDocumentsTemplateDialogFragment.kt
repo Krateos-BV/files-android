@@ -25,6 +25,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.utils.SnackbarUtil
+import com.nextcloud.utils.extensions.fileNameFor
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getTypedActivity
 import com.nextcloud.utils.fileNameValidator.FileNameValidator
@@ -248,13 +249,8 @@ class ChooseRichDocumentsTemplateDialogFragment :
                 SnackbarUtil.show(binding.list, R.string.enter_filename)
 
             is FilenameState.Valid -> {
-                val name = fileNameText
-                val path = parentFolder?.remotePath + name
-                if (!name.endsWith(selectedTemplate.extension)) {
-                    createFromTemplate(selectedTemplate, path + DOT + selectedTemplate.extension)
-                } else {
-                    createFromTemplate(selectedTemplate, path)
-                }
+                val path = parentFolder?.remotePath + selectedTemplate.fileNameFor(fileNameText)
+                createFromTemplate(selectedTemplate, path)
             }
 
             else -> Unit
@@ -307,6 +303,9 @@ class ChooseRichDocumentsTemplateDialogFragment :
         return when {
             errorMessage != null -> FilenameState.Invalid(errorMessage)
 
+            FileNameValidator.isFileNameAlreadyExist(selectedTemplate.fileNameFor(name), fileNames) ->
+                FilenameState.Invalid(getString(R.string.file_already_exists))
+
             name.equals(DOT + selectedTemplate.extension, ignoreCase = true) ->
                 FilenameState.JustExtension(getString(R.string.filename_empty))
 
@@ -341,14 +340,10 @@ class ChooseRichDocumentsTemplateDialogFragment :
             val activity = getTypedActivity(BaseActivity::class.java)
             val client = activity?.clientRepository?.getOwncloudClient() ?: return@withContext
 
-            val url = CreateFileFromTemplateOperation(path, template.id)
-                .execute(client)
-                .takeIf { it.isSuccess }
-                ?.data?.get(0)?.toString()
-                ?: run {
-                    showErrorOnMain(R.string.error_creating_file_from_template)
-                    return@withContext
-                }
+            if (!CreateFileFromTemplateOperation(path, template.id).execute(client).isSuccess) {
+                showErrorOnMain(R.string.error_creating_file_from_template)
+                return@withContext
+            }
 
             val file = ReadFileRemoteOperation(path)
                 .execute(client)
@@ -372,7 +367,7 @@ class ChooseRichDocumentsTemplateDialogFragment :
 
                 val intent = Intent(MainApp.getAppContext(), RichDocumentsEditorWebView::class.java).apply {
                     putExtra(ExternalSiteWebView.EXTRA_TITLE, "Collabora")
-                    putExtra(ExternalSiteWebView.EXTRA_URL, url)
+                    // No EXTRA_URL: the server hides the URL returned on creation from apps versioned below 34.
                     putExtra(FileActivity.EXTRA_FILE, file)
                     putExtra(ExternalSiteWebView.EXTRA_SHOW_SIDEBAR, false)
                     putExtra(ExternalSiteWebView.EXTRA_TEMPLATE, template)
