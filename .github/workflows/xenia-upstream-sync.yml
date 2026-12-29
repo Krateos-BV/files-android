@@ -5,9 +5,8 @@ name: Xenia Upstream Sync
 
 # Periodically checks nextcloud/android:master for commits we don't have yet and
 # opens a PR so they get triaged instead of silently piling up. This fork has diverged
-# on branding/config/release plumbing, so this workflow deliberately NEVER merges
-# anything automatically - it only surfaces what upstream has and lets a human decide
-# per commit whether it's safe to pull in.
+# on branding/config/release plumbing. A clean sync PR is merged by GitHub itself only when
+# the base branch requires the QA gate, the smoke test, the build and the unit tests.
 #
 # If the merge attempt below hits conflicts, the PR is still opened with the conflict
 # markers committed as-is in a draft PR, so the diff shows what needs manual resolution,
@@ -144,6 +143,15 @@ jobs:
             --upstream-branch master --head upstream-sync/master --base "$BASE" \
           | gh api --method POST "repos/${GITHUB_REPOSITORY}/pulls" --input - \
               --jq '"Opened PR #\(.number): \(.html_url)"'
+
+      - name: Enable auto-merge on a clean sync
+        if: steps.merge.outputs.clean == 'true' && inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: >-
+          bash scripts/xenia/sync_automerge.sh "$BASE" upstream-sync/master
+          qa-gate smoke-test build test
 
       - name: Dry run report
         if: steps.merge.outputs.ready == 'true' && inputs.dry_run == true

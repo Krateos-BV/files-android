@@ -4,16 +4,10 @@
 # SPDX-FileCopyrightText: 2023 Álvaro Brey <alvaro@alvarobrey.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+# The job's actor condition names a bot that only opens PRs upstream, so no PR event can satisfy it here.
 name: Auto approve sync
 on:
-  pull_request:
-    branches:
-      - main
-    types:
-      - opened
-      - reopened
-      - synchronize
-      - labeled
+  workflow_dispatch:
 
 concurrency:
   group: sync-approve-${{ github.head_ref || github.run_id }}
