@@ -23,14 +23,12 @@ import com.nextcloud.client.core.Clock
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.common.NextcloudClient
 import com.owncloud.android.MainApp
-import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.FilesystemDataProvider
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.UploadsStorageManager
-import com.owncloud.android.datamodel.pushconfig.PushConfigurationState
 import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -81,7 +79,10 @@ class AccountRemovalWork(
         val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
         val user = optionalUser.get()
         backgroundJobManager.cancelPeriodicContactsBackup(user)
+        // unregister push notifications while the account can still authenticate
+        unregisterPushNotifications(user, arbitraryDataProvider)
         val userRemoved = userAccountManager.removeUser(user)
+        arbitraryDataProvider.deleteKeyForAccount(user.accountName, PushUtils.KEY_PUSH)
         val storageManager = FileDataStorageManager(user, context.contentResolver)
 
         // disable daily backup
@@ -90,9 +91,6 @@ class AccountRemovalWork(
             ContactsPreferenceActivity.PREFERENCE_CONTACTS_AUTOMATIC_BACKUP,
             "false"
         )
-        // unregister push notifications
-        unregisterPushNotifications(context, user, arbitraryDataProvider)
-
         // remove pending account removal
         arbitraryDataProvider.deleteKeyForAccount(user.accountName, ManageAccountsActivity.PENDING_FOR_REMOVAL)
 
@@ -145,27 +143,10 @@ class AccountRemovalWork(
         return Result.success()
     }
 
-    private fun unregisterPushNotifications(
-        context: Context,
-        user: User,
-        arbitraryDataProvider: ArbitraryDataProvider
-    ) {
-        val pushConfigurationJson = arbitraryDataProvider.getValue(user, PushUtils.KEY_PUSH)
-        val pushServerUrl = context.resources.getString(R.string.push_server_url)
-        if (pushConfigurationJson.isEmpty() || pushServerUrl.isEmpty()) {
-            return
+    private fun unregisterPushNotifications(user: User, arbitraryDataProvider: ArbitraryDataProvider) {
+        if (arbitraryDataProvider.getValue(user, PushUtils.KEY_PUSH).isNotEmpty()) {
+            PushUtils.deleteRegistrationForAccount(user.toPlatformAccount())
         }
-
-        val newPushConfigurationState = PushConfigurationState.fromJson(pushConfigurationJson).apply {
-            shouldBeDeleted = true
-        }
-        val updatedPushConfigurationJson = PushConfigurationState.toJson(newPushConfigurationState)
-        arbitraryDataProvider.storeOrUpdateKeyValue(
-            user.accountName,
-            PushUtils.KEY_PUSH,
-            updatedPushConfigurationJson
-        )
-        PushUtils.pushRegistrationToServer(userAccountManager, newPushConfigurationState.pushToken, preferences)
     }
 
     private fun removeSyncedFolders(context: Context, user: User, clock: Clock) {

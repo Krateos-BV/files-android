@@ -127,7 +127,7 @@ public final class PushUtils {
         return -2;
     }
 
-    private static void deleteRegistrationForAccount(Account account) {
+    public static void deleteRegistrationForAccount(Account account) {
         Context context = MainApp.getAppContext();
         OwnCloudAccount ocAccount;
         arbitraryDataProvider = new ArbitraryDataProviderImpl(MainApp.getAppContext());
@@ -194,9 +194,7 @@ public final class PushUtils {
                         accountPushData = null;
                     }
 
-                    if (accountPushData != null && !accountPushData.getPushToken().equals(token) &&
-                            !accountPushData.getShouldBeDeleted() ||
-                            TextUtils.isEmpty(providerValue)) {
+                    if (accountPushData == null || !accountPushData.isUpToDate(token)) {
                         try {
                             OwnCloudAccount ocAccount = new OwnCloudAccount(account, context);
                             NextcloudClient client = OwnCloudClientManagerFactory.getDefaultSingleton().
@@ -247,8 +245,6 @@ public final class PushUtils {
                         } catch (OperationCanceledException e) {
                             Log_OC.d(TAG, "Failed via OperationCanceledException");
                         }
-                    } else if (accountPushData != null && accountPushData.getShouldBeDeleted()) {
-                        deleteRegistrationForAccount(account);
                     }
                 }
             }
