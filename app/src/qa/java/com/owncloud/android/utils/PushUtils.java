@@ -7,6 +7,7 @@
  */
 package com.owncloud.android.utils;
 
+import android.accounts.Account;
 import android.content.Context;
 
 import com.nextcloud.client.account.UserAccountManager;
@@ -30,6 +31,10 @@ public final class PushUtils {
 
     public static void reinitKeys(final UserAccountManager accountManager, final AppPreferences preferences) {
         preferences.setKeysReInitEnabled();
+    }
+
+    public static void deleteRegistrationForAccount(final Account account) {
+        // do nothing
     }
 
     public static Key readKeyFromFile(boolean readPublicKey) {
