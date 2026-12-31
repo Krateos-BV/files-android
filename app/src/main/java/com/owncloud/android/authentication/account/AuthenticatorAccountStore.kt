@@ -15,16 +15,20 @@ import android.preference.PreferenceManager
 import androidx.core.content.edit
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.utils.extensions.buildAccount
+import com.owncloud.android.datamodel.ArbitraryDataProvider
+import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.lib.common.OwnCloudAccount
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
 import com.owncloud.android.lib.common.UserInfo
 import com.owncloud.android.lib.common.accounts.AccountUtils
 import com.owncloud.android.operations.GetServerInfoOperation.ServerInfo
+import com.owncloud.android.utils.PushUtils
 
 class AuthenticatorAccountStore(
     private val context: Context,
     private val platformAccountManager: AccountManager,
-    private val userAccountManager: UserAccountManager
+    private val userAccountManager: UserAccountManager,
+    private val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
 ) {
 
     fun baseUrl(account: Account): String =
@@ -43,6 +47,7 @@ class AuthenticatorAccountStore(
         serverInfo: ServerInfo,
         userInfo: UserInfo
     ): Intent {
+        forgetPushRegistration(account.name)
         platformAccountManager.addAccountExplicitly(account, appPassword, null)
         platformAccountManager.notifyAccountAuthenticated(account)
         selectAccountIfNoneSelected(account.name)
@@ -68,7 +73,13 @@ class AuthenticatorAccountStore(
         platformAccountManager.setPassword(account, appPassword)
 
         OwnCloudClientManagerFactory.getDefaultSingleton().removeClientFor(OwnCloudAccount(account, context))
+        forgetPushRegistration(account.name)
         return response
+    }
+
+    // The server ties a push registration to one app password, so a new sign-in has to register again.
+    private fun forgetPushRegistration(accountName: String) {
+        arbitraryDataProvider.deleteKeyForAccount(accountName, PushUtils.KEY_PUSH)
     }
 
     private fun selectAccountIfNoneSelected(accountName: String) {
