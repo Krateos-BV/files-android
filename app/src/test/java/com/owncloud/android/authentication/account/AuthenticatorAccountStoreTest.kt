@@ -34,7 +34,8 @@ class AuthenticatorAccountStoreTest {
     }
 
     private val account = mock<Account>().also {
-        Account::class.java.getField("name").apply { isAccessible = true }.set(it, ACCOUNT_NAME)
+        setField(it, "name", ACCOUNT_NAME)
+        setField(it, "type", ACCOUNT_TYPE)
     }
 
     @Test
@@ -61,7 +62,12 @@ class AuthenticatorAccountStoreTest {
         verify(arbitraryDataProvider).deleteKeyForAccount(ACCOUNT_NAME, PushUtils.KEY_PUSH)
     }
 
+    private fun setField(account: Account, field: String, value: String) {
+        Account::class.java.getField(field).apply { isAccessible = true }.set(account, value)
+    }
+
     companion object {
         private const val ACCOUNT_NAME = "user@example.com"
+        private const val ACCOUNT_TYPE = "example"
     }
 }
