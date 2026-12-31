@@ -50,7 +50,9 @@ class AuthenticatorAccountStoreTest {
     fun updatingTheSignInDropsThePushRegistration() {
         Mockito.mockConstruction(OwnCloudAccount::class.java).use {
             Mockito.mockStatic(OwnCloudClientManagerFactory::class.java).use { factory ->
-                factory.`when`<OwnCloudClientManager> { OwnCloudClientManagerFactory.getDefaultSingleton() }.thenReturn(mock())
+                factory.`when`<OwnCloudClientManager> {
+                    OwnCloudClientManagerFactory.getDefaultSingleton()
+                }.thenReturn(mock())
 
                 store.updateCredentials(account, "new-app-password")
             }
