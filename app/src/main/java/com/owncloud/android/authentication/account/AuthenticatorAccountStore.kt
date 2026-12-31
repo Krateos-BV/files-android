@@ -15,16 +15,20 @@ import android.preference.PreferenceManager
 import androidx.core.content.edit
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.utils.extensions.buildAccount
+import com.owncloud.android.datamodel.ArbitraryDataProvider
+import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.lib.common.OwnCloudAccount
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
 import com.owncloud.android.lib.common.UserInfo
 import com.owncloud.android.lib.common.accounts.AccountUtils
 import com.owncloud.android.operations.GetServerInfoOperation.ServerInfo
+import com.owncloud.android.utils.PushUtils
 
 class AuthenticatorAccountStore(
     private val context: Context,
     private val platformAccountManager: AccountManager,
-    private val userAccountManager: UserAccountManager
+    private val userAccountManager: UserAccountManager,
+    private val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
 ) {
 
     fun baseUrl(account: Account): String =
@@ -53,6 +57,7 @@ class AuthenticatorAccountStore(
             putExtra(AccountManager.KEY_USERDATA, loginName)
         }
         storeUserData(account, serverInfo, userInfo)
+        forgetPreviousSession(account)
         return authenticatorResult
     }
 
@@ -66,9 +71,15 @@ class AuthenticatorAccountStore(
     fun updateCredentials(account: Account, appPassword: String?): Bundle {
         val response = Bundle().buildAccount(account, appPassword)
         platformAccountManager.setPassword(account, appPassword)
-
-        OwnCloudClientManagerFactory.getDefaultSingleton().removeClientFor(OwnCloudAccount(account, context))
+        forgetPreviousSession(account)
         return response
+    }
+
+    // Cached clients and the push record are keyed by account name but belong to one app password. The client goes
+    // first, so that a registration cannot be stored again with the old password.
+    private fun forgetPreviousSession(account: Account) {
+        OwnCloudClientManagerFactory.getDefaultSingleton().removeClientFor(OwnCloudAccount(account, context))
+        arbitraryDataProvider.deleteKeyForAccount(account.name, PushUtils.KEY_PUSH)
     }
 
     private fun selectAccountIfNoneSelected(accountName: String) {
