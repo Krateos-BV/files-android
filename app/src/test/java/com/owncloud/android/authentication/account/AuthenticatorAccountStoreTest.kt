@@ -15,13 +15,13 @@ import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.lib.common.OwnCloudAccount
 import com.owncloud.android.lib.common.OwnCloudClientManager
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
-import com.owncloud.android.lib.common.UserInfo
 import com.owncloud.android.operations.GetServerInfoOperation.ServerInfo
 import com.owncloud.android.utils.PushUtils
 import org.junit.Test
 import org.mockito.Mockito
+import org.mockito.kotlin.any
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class AuthenticatorAccountStoreTest {
@@ -39,27 +39,34 @@ class AuthenticatorAccountStoreTest {
     }
 
     @Test
-    fun addingAnAccountDropsTheLeftoverPushRegistration() {
+    fun addingAnAccountForgetsThePreviousSession() {
         val serverInfo = ServerInfo().apply { mVersion = mock() }
 
-        store.addAccount(account, "app-password", "login", serverInfo, mock<UserInfo>())
-
-        verify(arbitraryDataProvider).deleteKeyForAccount(ACCOUNT_NAME, PushUtils.KEY_PUSH)
+        assertPreviousSessionForgotten { store.addAccount(account, "app-password", "login", serverInfo, mock()) }
     }
 
     @Test
-    fun updatingTheSignInDropsThePushRegistration() {
+    fun updatingTheSignInForgetsThePreviousSession() {
+        assertPreviousSessionForgotten { store.updateCredentials(account, "new-app-password") }
+    }
+
+    private fun assertPreviousSessionForgotten(signIn: () -> Unit) {
+        val clientManager = mock<OwnCloudClientManager>()
+
         Mockito.mockConstruction(OwnCloudAccount::class.java).use {
             Mockito.mockStatic(OwnCloudClientManagerFactory::class.java).use { factory ->
                 factory.`when`<OwnCloudClientManager> {
                     OwnCloudClientManagerFactory.getDefaultSingleton()
-                }.thenReturn(mock())
+                }.thenReturn(clientManager)
 
-                store.updateCredentials(account, "new-app-password")
+                signIn()
             }
         }
 
-        verify(arbitraryDataProvider).deleteKeyForAccount(ACCOUNT_NAME, PushUtils.KEY_PUSH)
+        inOrder(clientManager, arbitraryDataProvider) {
+            verify(clientManager).removeClientFor(any())
+            verify(arbitraryDataProvider).deleteKeyForAccount(ACCOUNT_NAME, PushUtils.KEY_PUSH)
+        }
     }
 
     private fun setField(account: Account, field: String, value: String) {

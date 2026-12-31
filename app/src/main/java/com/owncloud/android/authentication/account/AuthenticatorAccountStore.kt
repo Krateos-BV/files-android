@@ -47,7 +47,6 @@ class AuthenticatorAccountStore(
         serverInfo: ServerInfo,
         userInfo: UserInfo
     ): Intent {
-        forgetPushRegistration(account.name)
         platformAccountManager.addAccountExplicitly(account, appPassword, null)
         platformAccountManager.notifyAccountAuthenticated(account)
         selectAccountIfNoneSelected(account.name)
@@ -58,6 +57,7 @@ class AuthenticatorAccountStore(
             putExtra(AccountManager.KEY_USERDATA, loginName)
         }
         storeUserData(account, serverInfo, userInfo)
+        forgetPreviousSession(account)
         return authenticatorResult
     }
 
@@ -71,15 +71,15 @@ class AuthenticatorAccountStore(
     fun updateCredentials(account: Account, appPassword: String?): Bundle {
         val response = Bundle().buildAccount(account, appPassword)
         platformAccountManager.setPassword(account, appPassword)
-
-        OwnCloudClientManagerFactory.getDefaultSingleton().removeClientFor(OwnCloudAccount(account, context))
-        forgetPushRegistration(account.name)
+        forgetPreviousSession(account)
         return response
     }
 
-    // The server ties a push registration to one app password, so a new sign-in has to register again.
-    private fun forgetPushRegistration(accountName: String) {
-        arbitraryDataProvider.deleteKeyForAccount(accountName, PushUtils.KEY_PUSH)
+    // Cached clients and the push record are keyed by account name but belong to one app password. The client goes
+    // first, so that a registration cannot be stored again with the old password.
+    private fun forgetPreviousSession(account: Account) {
+        OwnCloudClientManagerFactory.getDefaultSingleton().removeClientFor(OwnCloudAccount(account, context))
+        arbitraryDataProvider.deleteKeyForAccount(account.name, PushUtils.KEY_PUSH)
     }
 
     private fun selectAccountIfNoneSelected(accountName: String) {
