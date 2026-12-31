@@ -15,8 +15,10 @@ data class PushConfigurationState(
     val deviceIdentifier: String,
     val deviceIdentifierSignature: String,
     val userPublicKey: String,
-    var shouldBeDeleted: Boolean
+    val shouldBeDeleted: Boolean
 ) {
+    fun isUpToDate(token: String): Boolean = !shouldBeDeleted && pushToken == token
+
     companion object {
         @JvmStatic
         fun fromJson(value: String): PushConfigurationState = AppJson.instance.decodeFromString(value)
